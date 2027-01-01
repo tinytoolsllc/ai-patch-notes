@@ -95,9 +95,10 @@ export const getAdminSummaries = async (params?: GetAdminSummariesParams, option
 
 
 export const getGetAdminSummariesQueryKey = (params?: GetAdminSummariesParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/summaries`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminSummaries>>, unknown>;
     }
 
 
@@ -116,7 +117,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSummaries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSummaries>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> }
 }
 
 export type GetAdminSummariesQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSummaries>>>
@@ -132,7 +133,7 @@ export function useGetAdminSummaries<TData = Awaited<ReturnType<typeof getAdminS
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> }
 export function useGetAdminSummaries<TData = Awaited<ReturnType<typeof getAdminSummaries>>, TError = unknown>(
  params?: GetAdminSummariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSummaries>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -142,20 +143,19 @@ export function useGetAdminSummaries<TData = Awaited<ReturnType<typeof getAdminS
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> }
 export function useGetAdminSummaries<TData = Awaited<ReturnType<typeof getAdminSummaries>>, TError = unknown>(
  params?: GetAdminSummariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSummaries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> }
 export function useGetAdminSummaries<TData = Awaited<ReturnType<typeof getAdminSummaries>>, TError = unknown>(
  params?: GetAdminSummariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSummaries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> } {
 
   const queryOptions = getGetAdminSummariesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSummaries>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -208,9 +208,10 @@ export const getSummaryQueue = async (params?: GetSummaryQueueParams, options?: 
 
 
 export const getGetSummaryQueueQueryKey = (params?: GetSummaryQueueParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/summaries/queue`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSummaryQueue>>, unknown>;
     }
 
 
@@ -229,7 +230,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSummaryQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSummaryQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> }
 }
 
 export type GetSummaryQueueQueryResult = NonNullable<Awaited<ReturnType<typeof getSummaryQueue>>>
@@ -245,7 +246,7 @@ export function useGetSummaryQueue<TData = Awaited<ReturnType<typeof getSummaryQ
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> }
 export function useGetSummaryQueue<TData = Awaited<ReturnType<typeof getSummaryQueue>>, TError = unknown>(
  params?: GetSummaryQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSummaryQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -255,20 +256,19 @@ export function useGetSummaryQueue<TData = Awaited<ReturnType<typeof getSummaryQ
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> }
 export function useGetSummaryQueue<TData = Awaited<ReturnType<typeof getSummaryQueue>>, TError = unknown>(
  params?: GetSummaryQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSummaryQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> }
 export function useGetSummaryQueue<TData = Awaited<ReturnType<typeof getSummaryQueue>>, TError = unknown>(
  params?: GetSummaryQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSummaryQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> } {
 
   const queryOptions = getGetSummaryQueueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSummaryQueue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -320,11 +320,13 @@ export const drainSummaryQueue = async (params?: DrainSummaryQueueParams, option
 
 
 
+export const getDrainSummaryQueueMutationKey = () => ['drainSummaryQueue'] as const;
+
 export const getDrainSummaryQueueMutationOptions = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof drainSummaryQueue>>, TError,DrainSummaryQueueMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof drainSummaryQueue>>, TError,DrainSummaryQueueMutationVariables, TContext> => {
 
-const mutationKey = ['drainSummaryQueue'];
+const mutationKey = getDrainSummaryQueueMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -404,11 +406,13 @@ export const regenerateAllSummaries = async (params?: RegenerateAllSummariesPara
 
 
 
+export const getRegenerateAllSummariesMutationKey = () => ['regenerateAllSummaries'] as const;
+
 export const getRegenerateAllSummariesMutationOptions = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof regenerateAllSummaries>>, TError,RegenerateAllSummariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof regenerateAllSummaries>>, TError,RegenerateAllSummariesMutationVariables, TContext> => {
 
-const mutationKey = ['regenerateAllSummaries'];
+const mutationKey = getRegenerateAllSummariesMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options

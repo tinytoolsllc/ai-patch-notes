@@ -96,9 +96,10 @@ export const searchGitHubRepositoriesUser = async (params?: SearchGitHubReposito
 
 
 export const getSearchGitHubRepositoriesUserQueryKey = (params?: SearchGitHubRepositoriesUserParams,) => {
-    return [
+    const queryKey = [
     `/api/github/search`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, void>;
     }
 
 
@@ -117,7 +118,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> }
 }
 
 export type SearchGitHubRepositoriesUserQueryResult = NonNullable<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>>
@@ -133,7 +134,7 @@ export function useSearchGitHubRepositoriesUser<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> }
 export function useSearchGitHubRepositoriesUser<TData = Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError = void>(
  params?: SearchGitHubRepositoriesUserParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -143,20 +144,19 @@ export function useSearchGitHubRepositoriesUser<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> }
 export function useSearchGitHubRepositoriesUser<TData = Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError = void>(
  params?: SearchGitHubRepositoriesUserParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> }
 export function useSearchGitHubRepositoriesUser<TData = Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError = void>(
  params?: SearchGitHubRepositoriesUserParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> } {
 
   const queryOptions = getSearchGitHubRepositoriesUserQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchGitHubRepositoriesUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

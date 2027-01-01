@@ -28,6 +28,26 @@ import { customFetch } from '../../custom-fetch';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 export type createWatchlistTemplateResponse201 = {
   data: AdminTemplateDto
@@ -63,17 +83,11 @@ export const getCreateWatchlistTemplateUrl = () => {
 
 export const createWatchlistTemplate = async (createTemplateRequest: CreateTemplateRequest, options?: Parameters<typeof customFetch>[1]): Promise<createWatchlistTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<createWatchlistTemplateResponse>(getCreateWatchlistTemplateUrl(),
+  return customFetch<createWatchlistTemplateResponse>(getCreateWatchlistTemplateUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createTemplateRequest)
   }
 );}
@@ -82,11 +96,13 @@ return customFetch<createWatchlistTemplateResponse>(getCreateWatchlistTemplateUr
 
 
 
+export const getCreateWatchlistTemplateMutationKey = () => ['createWatchlistTemplate'] as const;
+
 export const getCreateWatchlistTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWatchlistTemplate>>, TError,CreateWatchlistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createWatchlistTemplate>>, TError,CreateWatchlistTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['createWatchlistTemplate'];
+const mutationKey = getCreateWatchlistTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -154,17 +170,11 @@ export const getUpdateWatchlistTemplateUrl = (id: string,) => {
 export const updateWatchlistTemplate = async (id: string,
     updateTemplateRequest: UpdateTemplateRequest, options?: Parameters<typeof customFetch>[1]): Promise<updateWatchlistTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<updateWatchlistTemplateResponse>(getUpdateWatchlistTemplateUrl(id),
+  return customFetch<updateWatchlistTemplateResponse>(getUpdateWatchlistTemplateUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateTemplateRequest)
   }
 );}
@@ -173,11 +183,13 @@ return customFetch<updateWatchlistTemplateResponse>(getUpdateWatchlistTemplateUr
 
 
 
+export const getUpdateWatchlistTemplateMutationKey = () => ['updateWatchlistTemplate'] as const;
+
 export const getUpdateWatchlistTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWatchlistTemplate>>, TError,UpdateWatchlistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateWatchlistTemplate>>, TError,UpdateWatchlistTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['updateWatchlistTemplate'];
+const mutationKey = getUpdateWatchlistTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -257,11 +269,13 @@ export const deleteWatchlistTemplate = async (id: string, options?: Parameters<t
 
 
 
+export const getDeleteWatchlistTemplateMutationKey = () => ['deleteWatchlistTemplate'] as const;
+
 export const getDeleteWatchlistTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWatchlistTemplate>>, TError,DeleteWatchlistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteWatchlistTemplate>>, TError,DeleteWatchlistTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['deleteWatchlistTemplate'];
+const mutationKey = getDeleteWatchlistTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -334,17 +348,11 @@ export const getSetWatchlistTemplatePackagesUrl = (id: string,) => {
 export const setWatchlistTemplatePackages = async (id: string,
     setTemplatePackagesRequest: SetTemplatePackagesRequest, options?: Parameters<typeof customFetch>[1]): Promise<setWatchlistTemplatePackagesResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<setWatchlistTemplatePackagesResponse>(getSetWatchlistTemplatePackagesUrl(id),
+  return customFetch<setWatchlistTemplatePackagesResponse>(getSetWatchlistTemplatePackagesUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setTemplatePackagesRequest)
   }
 );}
@@ -353,11 +361,13 @@ return customFetch<setWatchlistTemplatePackagesResponse>(getSetWatchlistTemplate
 
 
 
+export const getSetWatchlistTemplatePackagesMutationKey = () => ['setWatchlistTemplatePackages'] as const;
+
 export const getSetWatchlistTemplatePackagesMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWatchlistTemplatePackages>>, TError,SetWatchlistTemplatePackagesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setWatchlistTemplatePackages>>, TError,SetWatchlistTemplatePackagesMutationVariables, TContext> => {
 
-const mutationKey = ['setWatchlistTemplatePackages'];
+const mutationKey = getSetWatchlistTemplatePackagesMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options

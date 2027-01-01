@@ -6,6 +6,6 @@
  */
 
 export type GetPackagesParams = {
-limit?: number;
-offset?: number;
+  limit?: number;
+  offset?: number;
 };

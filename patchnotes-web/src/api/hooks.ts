@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useStytchUser } from "@stytch/react";
 import * as z from "zod";
-import type { GetReleasesParams, WatchlistPackageDto } from "./generated/model";
+import type { GetReleasesParams } from "./generated/model";
 
 import {
   useGetPackages,
@@ -263,10 +263,8 @@ export function useRemoveFromWatchlist() {
     onMutate: async (packageId) => {
       await queryClient.cancelQueries({ queryKey: getGetWatchlistQueryKey() });
       const previous = queryClient.getQueryData(getGetWatchlistQueryKey());
-      queryClient.setQueryData(
-        getGetWatchlistQueryKey(),
-        (old: { data: WatchlistPackageDto[] } | undefined) =>
-          old ? { ...old, data: old.data.filter((pkg) => pkg.id !== packageId) } : old,
+      queryClient.setQueryData(getGetWatchlistQueryKey(), (old) =>
+        old ? { ...old, data: old.data.filter((pkg) => pkg.id !== packageId) } : old,
       );
       return { previous };
     },

@@ -89,9 +89,10 @@ export const getFeed = async (params?: GetFeedParams, options?: Parameters<typeo
 
 
 export const getGetFeedQueryKey = (params?: GetFeedParams,) => {
-    return [
+    const queryKey = [
     `/api/feed`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getFeed>>, unknown>;
     }
 
 
@@ -110,7 +111,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> }
 }
 
 export type GetFeedQueryResult = NonNullable<Awaited<ReturnType<typeof getFeed>>>
@@ -126,7 +127,7 @@ export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> }
 export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError = unknown>(
  params?: GetFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -136,20 +137,19 @@ export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> }
 export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError = unknown>(
  params?: GetFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> }
 export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError = unknown>(
  params?: GetFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> } {
 
   const queryOptions = getGetFeedQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeed>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

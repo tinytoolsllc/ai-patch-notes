@@ -6,11 +6,11 @@
  */
 
 export type GetReleasesParams = {
-packages?: string;
-days?: number;
-excludePrerelease?: boolean;
-majorVersion?: number;
-watchlist?: boolean;
-limit?: number;
-offset?: number;
+  packages?: string;
+  days?: number;
+  excludePrerelease?: boolean;
+  majorVersion?: number;
+  watchlist?: boolean;
+  limit?: number;
+  offset?: number;
 };

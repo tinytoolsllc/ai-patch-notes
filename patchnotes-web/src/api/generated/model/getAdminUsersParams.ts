@@ -6,9 +6,9 @@
  */
 
 export type GetAdminUsersParams = {
-search?: string;
-pro?: boolean;
-sort?: string;
-limit?: number;
-offset?: number;
+  search?: string;
+  pro?: boolean;
+  sort?: string;
+  limit?: number;
+  offset?: number;
 };

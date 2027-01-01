@@ -38,6 +38,26 @@ import { customFetch } from '../../custom-fetch';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -90,9 +110,10 @@ export const getWatchlistTemplates = async ( options?: Parameters<typeof customF
 
 
 export const getGetWatchlistTemplatesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/watchlist/templates`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, unknown>;
     }
 
 
@@ -111,7 +132,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWatchlistTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWatchlistTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> }
 }
 
 export type GetWatchlistTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof getWatchlistTemplates>>>
@@ -127,7 +148,7 @@ export function useGetWatchlistTemplates<TData = Awaited<ReturnType<typeof getWa
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> }
 export function useGetWatchlistTemplates<TData = Awaited<ReturnType<typeof getWatchlistTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlistTemplates>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -137,20 +158,19 @@ export function useGetWatchlistTemplates<TData = Awaited<ReturnType<typeof getWa
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> }
 export function useGetWatchlistTemplates<TData = Awaited<ReturnType<typeof getWatchlistTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlistTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> }
 export function useGetWatchlistTemplates<TData = Awaited<ReturnType<typeof getWatchlistTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlistTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> } {
 
   const queryOptions = getGetWatchlistTemplatesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlistTemplates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -196,9 +216,10 @@ export const getWatchlist = async ( options?: Parameters<typeof customFetch>[1])
 
 
 export const getGetWatchlistQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/watchlist`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWatchlist>>, unknown>;
     }
 
 
@@ -217,7 +238,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWatchlist>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWatchlist>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> }
 }
 
 export type GetWatchlistQueryResult = NonNullable<Awaited<ReturnType<typeof getWatchlist>>>
@@ -233,7 +254,7 @@ export function useGetWatchlist<TData = Awaited<ReturnType<typeof getWatchlist>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> }
 export function useGetWatchlist<TData = Awaited<ReturnType<typeof getWatchlist>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlist>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -243,20 +264,19 @@ export function useGetWatchlist<TData = Awaited<ReturnType<typeof getWatchlist>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> }
 export function useGetWatchlist<TData = Awaited<ReturnType<typeof getWatchlist>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlist>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> }
 export function useGetWatchlist<TData = Awaited<ReturnType<typeof getWatchlist>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWatchlist>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> } {
 
   const queryOptions = getGetWatchlistQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWatchlist>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -300,17 +320,11 @@ export const getSetWatchlistUrl = () => {
 
 export const setWatchlist = async (setWatchlistRequest: SetWatchlistRequest, options?: Parameters<typeof customFetch>[1]): Promise<setWatchlistResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<setWatchlistResponse>(getSetWatchlistUrl(),
+  return customFetch<setWatchlistResponse>(getSetWatchlistUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setWatchlistRequest)
   }
 );}
@@ -319,11 +333,13 @@ return customFetch<setWatchlistResponse>(getSetWatchlistUrl(),
 
 
 
+export const getSetWatchlistMutationKey = () => ['setWatchlist'] as const;
+
 export const getSetWatchlistMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWatchlist>>, TError,SetWatchlistMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setWatchlist>>, TError,SetWatchlistMutationVariables, TContext> => {
 
-const mutationKey = ['setWatchlist'];
+const mutationKey = getSetWatchlistMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -395,17 +411,11 @@ export const getApplyWatchlistTemplateUrl = () => {
 
 export const applyWatchlistTemplate = async (applyWatchlistTemplateRequest: ApplyWatchlistTemplateRequest, options?: Parameters<typeof customFetch>[1]): Promise<applyWatchlistTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<applyWatchlistTemplateResponse>(getApplyWatchlistTemplateUrl(),
+  return customFetch<applyWatchlistTemplateResponse>(getApplyWatchlistTemplateUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(applyWatchlistTemplateRequest)
   }
 );}
@@ -414,11 +424,13 @@ return customFetch<applyWatchlistTemplateResponse>(getApplyWatchlistTemplateUrl(
 
 
 
+export const getApplyWatchlistTemplateMutationKey = () => ['applyWatchlistTemplate'] as const;
+
 export const getApplyWatchlistTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyWatchlistTemplate>>, TError,ApplyWatchlistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof applyWatchlistTemplate>>, TError,ApplyWatchlistTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['applyWatchlistTemplate'];
+const mutationKey = getApplyWatchlistTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -503,11 +515,13 @@ export const addToWatchlist = async (packageId: string, options?: Parameters<typ
 
 
 
+export const getAddToWatchlistMutationKey = () => ['addToWatchlist'] as const;
+
 export const getAddToWatchlistMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addToWatchlist>>, TError,AddToWatchlistMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof addToWatchlist>>, TError,AddToWatchlistMutationVariables, TContext> => {
 
-const mutationKey = ['addToWatchlist'];
+const mutationKey = getAddToWatchlistMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -580,11 +594,13 @@ export const removeFromWatchlist = async (packageId: string, options?: Parameter
 
 
 
+export const getRemoveFromWatchlistMutationKey = () => ['removeFromWatchlist'] as const;
+
 export const getRemoveFromWatchlistMutationOptions = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeFromWatchlist>>, TError,RemoveFromWatchlistMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeFromWatchlist>>, TError,RemoveFromWatchlistMutationVariables, TContext> => {
 
-const mutationKey = ['removeFromWatchlist'];
+const mutationKey = getRemoveFromWatchlistMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -671,11 +687,13 @@ export const addToWatchlistFromGitHub = async (owner: string,
 
 
 
+export const getAddToWatchlistFromGitHubMutationKey = () => ['addToWatchlistFromGitHub'] as const;
+
 export const getAddToWatchlistFromGitHubMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addToWatchlistFromGitHub>>, TError,AddToWatchlistFromGitHubMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof addToWatchlistFromGitHub>>, TError,AddToWatchlistFromGitHubMutationVariables, TContext> => {
 
-const mutationKey = ['addToWatchlistFromGitHub'];
+const mutationKey = getAddToWatchlistFromGitHubMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options

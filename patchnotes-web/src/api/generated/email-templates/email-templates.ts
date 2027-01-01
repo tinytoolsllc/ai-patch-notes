@@ -36,6 +36,26 @@ import { customFetch } from '../../custom-fetch';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -88,9 +108,10 @@ export const getEmailTemplates = async ( options?: Parameters<typeof customFetch
 
 
 export const getGetEmailTemplatesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/email-templates`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getEmailTemplates>>, unknown>;
     }
 
 
@@ -109,7 +130,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> }
 }
 
 export type GetEmailTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof getEmailTemplates>>>
@@ -125,7 +146,7 @@ export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailT
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> }
 export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -135,20 +156,19 @@ export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailT
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> }
 export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> }
 export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> } {
 
   const queryOptions = getGetEmailTemplatesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -201,9 +221,10 @@ export const getEmailTemplate = async (id: string, options?: Parameters<typeof c
 
 
 export const getGetEmailTemplateQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/admin/email-templates/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getEmailTemplate>>, void>;
     }
 
 
@@ -222,7 +243,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplate>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> }
 }
 
 export type GetEmailTemplateQueryResult = NonNullable<Awaited<ReturnType<typeof getEmailTemplate>>>
@@ -238,7 +259,7 @@ export function useGetEmailTemplate<TData = Awaited<ReturnType<typeof getEmailTe
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> }
 export function useGetEmailTemplate<TData = Awaited<ReturnType<typeof getEmailTemplate>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplate>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -248,20 +269,19 @@ export function useGetEmailTemplate<TData = Awaited<ReturnType<typeof getEmailTe
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> }
 export function useGetEmailTemplate<TData = Awaited<ReturnType<typeof getEmailTemplate>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> }
 export function useGetEmailTemplate<TData = Awaited<ReturnType<typeof getEmailTemplate>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> } {
 
   const queryOptions = getGetEmailTemplateQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailTemplate>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -301,17 +321,11 @@ export const getUpdateEmailTemplateUrl = (id: string,) => {
 export const updateEmailTemplate = async (id: string,
     updateEmailTemplateRequest: UpdateEmailTemplateRequest, options?: Parameters<typeof customFetch>[1]): Promise<updateEmailTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<updateEmailTemplateResponse>(getUpdateEmailTemplateUrl(id),
+  return customFetch<updateEmailTemplateResponse>(getUpdateEmailTemplateUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateEmailTemplateRequest)
   }
 );}
@@ -320,11 +334,13 @@ return customFetch<updateEmailTemplateResponse>(getUpdateEmailTemplateUrl(id),
 
 
 
+export const getUpdateEmailTemplateMutationKey = () => ['updateEmailTemplate'] as const;
+
 export const getUpdateEmailTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEmailTemplate>>, TError,UpdateEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateEmailTemplate>>, TError,UpdateEmailTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['updateEmailTemplate'];
+const mutationKey = getUpdateEmailTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -402,17 +418,11 @@ export const getSendTestEmailUrl = (id: string,) => {
 export const sendTestEmail = async (id: string,
     sendTestEmailRequest: SendTestEmailRequest, options?: Parameters<typeof customFetch>[1]): Promise<sendTestEmailResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<sendTestEmailResponse>(getSendTestEmailUrl(id),
+  return customFetch<sendTestEmailResponse>(getSendTestEmailUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(sendTestEmailRequest)
   }
 );}
@@ -421,11 +431,13 @@ return customFetch<sendTestEmailResponse>(getSendTestEmailUrl(id),
 
 
 
+export const getSendTestEmailMutationKey = () => ['sendTestEmail'] as const;
+
 export const getSendTestEmailMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTestEmail>>, TError,SendTestEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof sendTestEmail>>, TError,SendTestEmailMutationVariables, TContext> => {
 
-const mutationKey = ['sendTestEmail'];
+const mutationKey = getSendTestEmailMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -492,17 +504,11 @@ export const getPreviewEmailTemplateUrl = () => {
 
 export const previewEmailTemplate = async (previewTemplateRequest: PreviewTemplateRequest, options?: Parameters<typeof customFetch>[1]): Promise<previewEmailTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<previewEmailTemplateResponse>(getPreviewEmailTemplateUrl(),
+  return customFetch<previewEmailTemplateResponse>(getPreviewEmailTemplateUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(previewTemplateRequest)
   }
 );}
@@ -511,11 +517,13 @@ return customFetch<previewEmailTemplateResponse>(getPreviewEmailTemplateUrl(),
 
 
 
+export const getPreviewEmailTemplateMutationKey = () => ['previewEmailTemplate'] as const;
+
 export const getPreviewEmailTemplateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewEmailTemplate>>, TError,PreviewEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof previewEmailTemplate>>, TError,PreviewEmailTemplateMutationVariables, TContext> => {
 
-const mutationKey = ['previewEmailTemplate'];
+const mutationKey = getPreviewEmailTemplateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options

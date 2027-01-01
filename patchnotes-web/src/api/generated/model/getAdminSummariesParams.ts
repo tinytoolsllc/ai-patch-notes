@@ -6,7 +6,7 @@
  */
 
 export type GetAdminSummariesParams = {
-packageId?: string;
-limit?: number;
-offset?: number;
+  packageId?: string;
+  limit?: number;
+  offset?: number;
 };
