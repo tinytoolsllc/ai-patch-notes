@@ -7,9 +7,9 @@
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
-    "@tanstack/eslint-plugin-router": "^1.162.0",
-    "oxfmt": "^0.66.0",
-    "oxlint": "^1.81.0",
+    "@tanstack/eslint-plugin-router": "^1.163.1",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.0.2001"
   },
   "devEngines": {
