@@ -8,7 +8,7 @@ catalog:
   "@types/react": ^19.3.4
   "@types/node": 26.x
   tailwindcss: ^4.3.5
-  vitest: ^4.1.9
+  vitest: ^5.1.2
 # Which dependencies may run install scripts. pnpm fails the install on any
 # package with a script that is not listed here.
 allowBuilds:
