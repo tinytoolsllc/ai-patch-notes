@@ -7,7 +7,7 @@ using PatchNotes.Api.Stytch;
 namespace PatchNotes.Api.Webhooks;
 
 /// <summary>
-/// Webhook event from Stytch (via Svix).
+/// Webhook event from Stytch (delivered via Svix).
 /// </summary>
 public record StytchWebhookEvent(
     string action,
@@ -32,7 +32,8 @@ public static class StytchWebhook
                 return Results.StatusCode(503);
             }
 
-            // Read Svix headers for signature verification
+            // Stytch delivers through Svix, which signs per the Standard Webhooks spec but
+            // names the headers svix-* instead of webhook-*.
             var svixId = httpContext.Request.Headers["svix-id"].FirstOrDefault();
             var svixTimestamp = httpContext.Request.Headers["svix-timestamp"].FirstOrDefault();
             var svixSignature = httpContext.Request.Headers["svix-signature"].FirstOrDefault();
@@ -41,21 +42,21 @@ public static class StytchWebhook
             using var reader = new StreamReader(httpContext.Request.Body);
             var body = await reader.ReadToEndAsync();
 
-            // Verify webhook signature using Svix
+            // Verify the signature and reject stale timestamps
             if (string.IsNullOrEmpty(svixId) || string.IsNullOrEmpty(svixTimestamp) || string.IsNullOrEmpty(svixSignature))
             {
                 return Results.Unauthorized();
             }
 
-            var svix = new Svix.Webhook(stytchWebhookSecret);
+            var webhook = new StandardWebhooks.Webhook(stytchWebhookSecret);
             var headers = new WebHeaderCollection();
-            headers.Set("svix-id", svixId);
-            headers.Set("svix-timestamp", svixTimestamp);
-            headers.Set("svix-signature", svixSignature);
+            headers.Set("webhook-id", svixId);
+            headers.Set("webhook-timestamp", svixTimestamp);
+            headers.Set("webhook-signature", svixSignature);
 
             try
             {
-                svix.Verify(body, headers);
+                webhook.Verify(body, headers);
             }
             catch
             {

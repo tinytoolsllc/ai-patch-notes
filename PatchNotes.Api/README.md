@@ -78,10 +78,10 @@ The API runs on `http://localhost:5031` by default.
 
 ### Webhooks
 
-| Method | Endpoint           | Description                                            | Auth |
-| ------ | ------------------ | ------------------------------------------------------ | ---- |
-| POST   | `/webhooks/stytch` | Handle Stytch webhook events (Svix signature verified) | No   |
-| POST   | `/webhooks/stripe` | Handle Stripe webhook events                           | No   |
+| Method | Endpoint           | Description                                       | Auth |
+| ------ | ------------------ | ------------------------------------------------- | ---- |
+| POST   | `/webhooks/stytch` | Handle Stytch webhook events (signature verified) | No   |
+| POST   | `/webhooks/stripe` | Handle Stripe webhook events                      | No   |
 
 ### Admin
 
@@ -157,5 +157,5 @@ PatchNotes.Api/
 - **PatchNotes.Data** - Data layer and entity models
 - **Stripe.net** - Stripe payments
 - **Stytch.net** - User authentication
-- **Svix** - Webhook signature verification
+- **StandardWebhooks** - Stytch webhook signature verification
 - **Markdig** - Markdown to HTML rendering (for server-rendered pages)
