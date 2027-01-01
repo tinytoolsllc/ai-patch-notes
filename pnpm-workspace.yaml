@@ -6,7 +6,7 @@ catalog:
   typescript: ^7.0.2
   react: ^19.2.8
   "@types/react": ^19.2.18
-  "@types/node": 22.x
+  "@types/node": 26.x
   tailwindcss: ^4.2.2
   vitest: ^4.1.9
 # Which dependencies may run install scripts. pnpm fails the install on any
