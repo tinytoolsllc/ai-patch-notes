@@ -2,12 +2,9 @@
 
 > A command-line tool for managing the PatchNotes application, usable by humans and AI agents.
 
-**Status.** The admin API is complete — fifteen endpoints, built and tested. They work today with a
-browser session cookie, so the operations this document describes are already available; what
-remains is the CLI that makes them pleasant to use. See
-[Phase 0](#phase-0-admin-api--complete) for what shipped and
-[Summary: all new endpoints](#summary-all-new-endpoints) for the five proposals that were dropped
-because existing routes already served them.
+**Status.** The admin API, browser sign-in and the read-only commands are built. Sign-in stays off
+until the CLI is [registered with Stytch](#turning-it-on). The commands that change things are next:
+see [Implementation order](#implementation-order).
 
 ## Motivation
 
@@ -70,72 +67,74 @@ client secret exists anywhere in this design.**
 
 ### Interactive sign-in
 
-Standard Authorization Code with PKCE over a loopback redirect (RFC 8252) — the same shape as
-`gh auth login`. The CLI is a **public client**: Stytch issues no secret for it, the auth strategy is
-`none`, and PKCE is what makes that safe.
+Authorization Code with PKCE and a loopback redirect (RFC 8252), the same shape as `gh auth login`.
+The CLI is a **public client**: Stytch issues no secret for it, and PKCE is what makes that safe.
 
-1. The CLI generates a `code_verifier` and derives `code_challenge = S256(verifier)`, then binds an
-   HTTP listener on `127.0.0.1:0` so the OS assigns a free port.
-2. It opens the browser to the web app's authorize route with `client_id`, the loopback
-   `redirect_uri`, `response_type=code`, `code_challenge`, `code_challenge_method=S256`, a random
-   `state`, and `scope=offline_access`.
-3. The user is already signed in, so they see a consent screen — Stytch's `<IdentityProvider />`
-   component — and approve.
-4. The browser redirects to `http://127.0.0.1:<port>/callback?code=...&state=...`.
-5. The CLI's listener captures the code, verifies `state`, and serves a small "you can close this
-   tab" page. Nothing is copied by hand.
-6. The CLI exchanges the code for an access token and refresh token, passing `code_verifier`.
-7. The API validates the bearer token locally via `IntrospectTokenLocal()` — JWKS, no Stytch call
-   per request.
+1. The CLI picks a free port on `127.0.0.1`, generates a PKCE verifier and a random `state`, and
+   opens `https://www.myreleasenotes.ai/oauth/authorize`.
+2. That page needs a signed-in user. If there isn't one, it goes through `/login` and comes back with
+   the OAuth parameters intact. Stytch's `<IdentityProvider />` then handles consent.
+3. The browser is redirected to the CLI with a one-time code. The CLI checks `state`.
+4. The CLI exchanges the code and verifier for tokens at Stytch's `/v1/oauth2/token`.
 
+It requests the scopes `openid email offline_access`: the email is shown by `auth status`, and
+`offline_access` provides the refresh token. Scopes grant nothing in our API.
+
+### What the API checks
+
+`CliTokenValidator` verifies the access token locally against Stytch's published keys
+(`{project domain}/.well-known/jwks.json`, cached for an hour): signature, issuer, audience and expiry.
+Two further checks matter:
+
+- **The token must have been issued to the CLI** (`client_id`). Session JWTs, and tokens for every other
+  connected app in the project, have the same issuer, audience and signing key. Without this check,
+  any app an admin signed in to could act as that admin.
+- **Roles are looked up in Stytch on every request.** The token doesn't contain them. This costs one
+  Stytch call, the same as a browser request, and means removing someone's admin role takes effect at
+  once.
+
+`RouteUtils.CreateAuthFilter(allowCliToken: true)` turns this on for a route. It is set on every admin
+route and on GitHub search, **wherever they live**: package and template changes are under
+`/api/packages` and `/api/watchlist/templates`, not `/api/admin`. Account routes such as
+`/api/users/me` and `/api/subscription` accept the cookie only. `CreateAdminFilter()` is unchanged.
+
+A bad token is refused. It never falls back to the cookie.
+
+### Does the admin API need the Origin check?
+
+**For browsers, yes. For the CLI, no.**
+
+`CsrfMiddleware` requires a known `Origin` on every request that changes something. It exists because a
+browser attaches the session cookie by itself: without the check, a page on another site could try to
+submit a request that deletes a package using a signed-in admin's cookie. The cookie's own settings
+block much of this, but the admin routes are the last place to rely on a single defence.
+
+A bearer token is different. Browsers never attach one by themselves, so there is nothing to forge.
+The check is therefore skipped when a request has a bearer token **and no session cookie**. The second
+half matters: otherwise, adding any `Authorization` header would switch the check off for a request
+that is authenticated by cookie.
+
+The CLI sends no `Origin`. Scripts that use a session cookie still have to:
+
+```bash
+curl -X DELETE -b "stytch_session=$SESSION" \
+     -H "Origin: https://app.myreleasenotes.ai" \
+     "https://api.myreleasenotes.ai/api/admin/summaries/queue?scope=out-of-window"
 ```
-CLI                    Browser              Stytch / Web App            API
- |                        |                        |                     |
- |-- open authorize URL ->|                        |                     |
- |                        |-- sign in + consent -->|                     |
- |                        |<-- 302 to 127.0.0.1 ---|                     |
- |<-- code (loopback) ----|                        |                     |
- |------------ code + code_verifier ------------->|                     |
- |<----------- access + refresh token -------------|                     |
- |                                                                       |
- |----------------------- Bearer token ------------------------------->|
- |                                             introspect locally        |
- |<-------------------------------------------------------------- 200 --|
-```
 
-Availability is already in place: `@stytch/react@20.0.5`, the version in the lockfile, exports
-`IdentityProvider` from the consumer SDK. No upgrade is required.
+The check runs before authentication, so a cookie-less write without `Origin` gets 403, not 401.
 
-**Redirect URL registration.** Register `http://127.0.0.1/callback` on the public client with the
-**port omitted**. Stytch reads a missing port as "any port", which is what allows the CLI to bind a
-free port at runtime rather than colliding on a hard-coded one.
+### Tokens on your computer
 
-### Authorization for the interactive flow
-
-**No scopes at all.** The access token identifies the signed-in user, so the existing
-`patch_notes_admin` role check in `RouteUtils.CreateAdminFilter()` applies unchanged.
-
-This is a real simplification over a scope-based model:
-
-- Nothing to keep in sync between Stytch scope definitions and route-level checks
-- Revocation is revoking a session, not rotating a shared secret
-- The audit trail names a person rather than a robot identity
-
-### CLI-side token management
-
-- `auth login` runs the PKCE browser flow above. There is no prompt for a secret because there is no
-  secret.
-- Tokens go in the OS keychain where one is available, falling back to
-  `~/.config/patchnotes/credentials.json` at mode `600`.
-- The refresh token (from `scope=offline_access`) is used to obtain a new access token silently, so a
-  normal session never re-opens the browser.
-- `auth status` reports the signed-in user and token expiry; `auth logout` clears stored tokens.
-
-Two implementation details that are easy to get wrong and matter:
-
-- Bind the listener to `127.0.0.1`, not `0.0.0.0`. The latter makes the callback reachable from
-  anywhere on the network.
-- Use `S256`, never `plain`.
+- **Windows:** encrypted for your user account (DPAPI) in `%LOCALAPPDATA%\patchnotes`.
+- **macOS and Linux:** `~/.config/patchnotes/credentials`, mode `600`. Using the system keychain would be
+  an improvement, but needs a native dependency.
+- Access tokens last an hour and are renewed silently. Refresh tokens last three months.
+- Stytch replaces the refresh token on each use and treats reuse as theft, so renewal takes a file lock.
+  Commands running in parallel renew once.
+- Tokens are only ever sent to the API they were issued for.
+- `auth logout` deletes the tokens and revokes them at Stytch. An access token that was already copied
+  stays valid until it expires, at most an hour.
 
 ### Device flow, for terminals without a browser (RFC 8628)
 
@@ -266,184 +265,29 @@ One table (both migration contexts), four endpoints, one web route, and the poll
 Meaningfully more than the loopback flow, which is why it is not the default and why the SSH
 forwarding workaround is worth ruling out first.
 
-### Trade-offs
+### Turning it on
 
-**Accepted:**
+Done by hand in the Stytch dashboard, once for the test project and once for live:
 
-- The browser flow needs a browser on the same machine. Over SSH or in a container, forward the
-  loopback port, or build the device flow above.
-- If Stytch is down, no new tokens can be issued; cached access tokens keep working until expiry.
-- Client management happens in the Stytch dashboard, not in the CLI.
+1. Under Connected Apps, set the **Authorization URL** to `https://www.myreleasenotes.ai/oauth/authorize`.
+2. Create a **First-Party Public** app with the redirect URL `http://127.0.0.1/callback` and a
+   60-minute access token.
+3. Put its client ID in `Stytch:CliClientId` (API) and `CliSettings.cs` (CLI). It is not a secret.
 
-**Avoided:**
+**To confirm with a real sign-in:**
 
-- No custom `ApiKey` table, no migration, no key hashing, no bootstrap problem
-- No custom auth middleware — standard bearer validation only
-- No credential lifecycle to build; Stytch handles rotation, revocation and expiry
-- For the interactive path specifically: no secret to store, leak, or rotate at all
+- That Stytch accepts any port on a loopback redirect. Its documentation allows loopback URLs for public
+  clients but doesn't mention ports. If it doesn't, the CLI needs a few fixed ports.
+- That the access token contains `client_id`. Stytch's sample token does, but its field list leaves it
+  out. If it's missing, every CLI token is refused.
 
-### Cost
-
-Nothing. The authorization code and refresh token flows are part of Connected Apps, and the CLI
-holds a long-lived refresh token, so a working session costs no per-request Stytch calls and no
-metered token issuance.
-
-### Security considerations
-
-- **Credential storage**: access and refresh tokens only, in the OS keychain where available,
-  otherwise a `600` file. No client secret exists anywhere in this design.
-- **Revocation**: revoke the Stytch session or the app's consent. Issued access tokens remain valid
-  until expiry (max 1 hour).
-- **CSRF**: the `state` parameter is generated per login and verified on the callback.
-- **Audit logging**: log the authenticated user ID on each admin request to Application Insights.
-- **Never log tokens.** Log only the user ID, for traceability.
-
-### Server-side changes
-
-The API currently resolves authenticated browser requests in `RouteUtils.CreateAuthFilter()` by validating the `stytch_session` cookie via a Stytch API call on every request. Add Bearer token validation as a second auth path for admin route groups. The token is verified locally against Stytch's JWKS, so this path costs no Stytch API call per request.
-
-#### 1. Add JWT Bearer authentication in Program.cs
-
-Use the framework's built-in JWKS URI support. This handles key caching, background refresh, and rotation automatically — no manual one-shot fetch.
-
-```csharp
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-
-var stytchProjectId = builder.Configuration["Stytch:ProjectId"]!;
-var stytchDomain = stytchProjectId.StartsWith("project-live")
-    ? "api.stytch.com"
-    : "test.stytch.com";
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = $"https://{stytchDomain}";
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = $"stytch.com/{stytchProjectId}",
-            ValidateAudience = true,
-            ValidAudience = stytchProjectId,
-            ValidateLifetime = true,
-            ValidAlgorithms = new[] { "RS256" },
-            ClockSkew = TimeSpan.FromMinutes(2),
-        };
-        options.MetadataAddress =
-            $"https://{stytchDomain}/v1/sessions/jwks/{stytchProjectId}";
-        options.Events = new JwtBearerEvents
-        {
-            OnAuthenticationFailed = context =>
-            {
-                logger.LogWarning(context.Exception,
-                    "Stytch JWT authentication failed");
-                return Task.CompletedTask;
-            }
-        };
-    });
-```
-
-Note: the JWKS URL path for B2C is `/v1/sessions/jwks/{projectId}` (not `/v1/b2b/sessions/jwks/`).
-
-Also add a CSRF bypass for Bearer-authenticated requests in `CsrfMiddleware`. The CLI doesn't send `Origin` or `Sec-Fetch-Site` headers, and a bearer token is not attached by a browser, so CSRF does not apply:
-
-```csharp
-// In CsrfMiddleware.InvokeAsync, after the webhook bypass:
-var authHeader = context.Request.Headers.Authorization.FirstOrDefault();
-if (authHeader?.StartsWith("Bearer ") == true)
-{
-    await _next(context);
-    return;
-}
-```
-
-This is safe because Bearer tokens are not automatically attached by browsers (unlike cookies), so CSRF protection is not needed for token-authenticated requests.
-
-#### 2. Add CreateBearerAuthFilter() for admin routes only
-
-Do **not** modify the existing `CreateAuthFilter()`. Instead, add a separate filter that also accepts Bearer tokens. It applies only to `/api/admin/*` routes, so user, watchlist and subscription endpoints remain session-cookie-only.
-
-The filter records how the caller authenticated in `httpContext.Items["AuthMethod"]` — `"session"` or `"bearer"` — which is useful for audit logging, though nothing downstream branches on it.
-
-```csharp
-/// <summary>
-/// Auth filter that accepts a Stytch session cookie (existing) or a
-/// Connected Apps Bearer token. Admin routes only.
-/// </summary>
-public static Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate>
-    CreateBearerAuthFilter()
-{
-    return (context, next) => async invocationContext =>
-    {
-        var httpContext = invocationContext.HttpContext;
-
-        // Path 1: Bearer token from the CLI
-        var authHeader = httpContext.Request.Headers.Authorization.FirstOrDefault();
-        if (authHeader?.StartsWith("Bearer ") == true)
-        {
-            var result = await httpContext.AuthenticateAsync(
-                JwtBearerDefaults.AuthenticationScheme);
-            if (!result.Succeeded)
-                return Results.Unauthorized();
-
-            // The token identifies a user, so populate the same items the
-            // session path does. CreateAdminFilter() then works unchanged.
-            httpContext.Items["StytchUserId"] =
-                result.Principal.FindFirstValue(ClaimTypes.NameIdentifier);
-            httpContext.Items["AuthMethod"] = "bearer";
-
-            return await next(invocationContext);
-        }
-
-        // Path 2: fall through to Stytch session cookie (existing behavior)
-        var stytchClient = httpContext.RequestServices
-            .GetRequiredService<IStytchClient>();
-        var sessionToken = httpContext.Request.Cookies["stytch_session"];
-        if (string.IsNullOrEmpty(sessionToken))
-            return Results.Unauthorized();
-
-        var session = await stytchClient.AuthenticateSessionAsync(
-            sessionToken, httpContext.RequestAborted);
-        if (session == null)
-            return Results.Unauthorized();
-
-        httpContext.Items["StytchUserId"] = session.UserId;
-        httpContext.Items["StytchSessionId"] = session.SessionId;
-        httpContext.Items["StytchEmail"] = session.Email;
-        httpContext.Items["StytchSession"] = session;
-        httpContext.Items["AuthMethod"] = "session";
-
-        return await next(invocationContext);
-    };
-}
-```
-
-Whatever resolves the `patch_notes_admin` role from a user ID today needs to work for a Bearer
-caller too. If the role currently comes off the `StytchSession` object rather than a lookup by user
-ID, that lookup is the one piece of real work in this filter.
-
-Admin route groups use `CreateBearerAuthFilter()` instead of `CreateAuthFilter()`:
-
-```csharp
-// In PackageRoutes.cs (and other admin route files):
-var adminPackages = app.MapGroup("/api/admin/packages")
-    .AddEndpointFilterFactory(RouteUtils.CreateBearerAuthFilter())
-    .AddEndpointFilterFactory(RouteUtils.CreateAdminFilter());
-```
-
-Non-admin authenticated routes (`/api/users/me`, `/api/watchlist`, `/api/subscription/*`) continue using the existing `CreateAuthFilter()` unchanged — they only accept session cookies.
-
-#### 3. CreateAdminFilter() needs no changes
-
-Both paths above put a Stytch user ID in `httpContext.Items["StytchUserId"]`, so the existing
-`patch_notes_admin` role check applies to a CLI caller exactly as it does to a browser. There is no
-scope model, no second authorization path, and nothing to keep in sync.
+Until `Stytch:CliClientId` is set, the API refuses all bearer tokens.
 
 ## Admin API Surface
 
 The CLI is an API client, so every CLI command needs a backing endpoint. This section maps all 10 database entities to admin endpoints, noting what already exists and what's new.
 
-Design rule: the PatchNotes CLI only talks to `/api/admin/*` endpoints on the PatchNotes API. If an equivalent non-admin endpoint already exists, add a separate admin-path endpoint for CLI usage rather than calling the non-admin route directly. This keeps admin-tool usage patterns separate from browser/public/session-based flows.
+The CLI calls whichever route owns the resource, inside or outside `/api/admin/`. See [Where an endpoint lives](#where-an-endpoint-lives).
 
 ### Existing admin endpoints (no changes needed)
 
@@ -786,20 +630,6 @@ as the signed-in user it can call any endpoint that user is authorized for. Veri
 browser session cookie returns 200 from `/api/users/me`, `/api/watchlist` and
 `/api/admin/packages/health` alike.
 
-#### CSRF applies to every mutating call
-
-`CsrfMiddleware` exempts `GET`, `HEAD` and `OPTIONS`, and requires an `Origin` header matching
-`AllowedOrigins` on everything else. It runs **before** authentication, so a `POST` without `Origin`
-is refused as CSRF and never reaches the auth filter — an unauthenticated call returns 403, not 401.
-
-Anything driving this API from outside a browser must send `Origin` on every mutating request:
-
-```bash
-curl -X DELETE -b "stytch_session=$SESSION" \
-     -H "Origin: https://app.myreleasenotes.ai" \
-     "https://api.myreleasenotes.ai/api/admin/summaries/queue?scope=out-of-window"
-```
-
 ### Pagination convention
 
 The CLI calls both `/api/admin/*` and the admin-gated routes on `/api/<resource>`, and not all of them share the same shape today. Existing endpoints keep their current response shapes and query params. New list endpoints reuse the repository's existing `PaginatedResponse<T>` rather than introducing a second pagination contract alongside it.
@@ -839,7 +669,7 @@ patchnotes packages show <id>     -- Package details
 patchnotes packages add <owner/repo> [--name <name>] [--npm-name <name>]
 patchnotes packages update <id> [--name <n>] [--npm-name <n>] [--tag-prefix <p>]
 patchnotes packages delete <id>
-patchnotes packages search <query>  -- Search GitHub repos (via /api/admin/github/search)
+patchnotes packages search <query>  -- Search GitHub repos (via /api/github/search)
 
 patchnotes sync status            -- Sync health overview (failures, disabled)
 patchnotes sync trigger <id>      -- Queue package for immediate sync
@@ -855,7 +685,7 @@ patchnotes summaries drain --out-of-window     -- Clear entries that can never c
 patchnotes summaries drain --package-id <id>   -- Drain one package
 patchnotes summaries drain --all               -- Clear the whole backlog (does not delete summaries)
 
-patchnotes releases list [--package-id <id>] [--stale] [--since <date>] [--limit 50]
+patchnotes releases list --package-id <id> [--days <n>]
 patchnotes releases reset <package-id>  -- Delete releases + summaries, re-fetch
 
 patchnotes users list [--search <q>] [--pro] [--sort createdAt|lastLoginAt]
@@ -876,78 +706,45 @@ patchnotes email templates show <id>
 patchnotes email send-test <template-id> --to <email>
 ```
 
-### Output modes
+### Output
 
-- Default: human-readable table/text output
-- `--json` flag: structured JSON output (for agents and scripting)
-- `--quiet` flag: minimal output, exit code only
+- Default: a table. Control characters are removed, because names and messages come from other people.
+- `--json`: the API's response unchanged. Errors are JSON on stderr.
+- `--quiet`: errors only.
 
-### Tech stack
+| Exit code | Meaning                                    |
+| --------- | ------------------------------------------ |
+| 0         | Worked                                     |
+| 1         | Failed, or the command was typed wrongly   |
+| 3         | Not signed in: run `patchnotes auth login` |
+| 4         | Signed in, but not an admin                |
+| 5         | Not found                                  |
 
-Build as a new project in the solution: `PatchNotes.Cli`
+### Project
 
-- .NET 10 console application
-- `System.CommandLine` for argument parsing
-- `HttpClient` targeting the deployed API (not direct DB access)
-- Shared models from `PatchNotes.Data` for type consistency
+`PatchNotes.Cli` is a .NET 10 console app using `System.CommandLine`. It only talks to the API: it has no
+database access and doesn't reference the other projects. Run it from source:
 
-The CLI is an API client, not a second application with its own DB connection. This ensures business logic, validation, and audit logging all go through one path.
-
-### Configuration
-
-Tokens live in the OS keychain where one is available. The fallback file holds no secret beyond the
-tokens themselves — there is no client secret to store:
-
-```
-~/.config/patchnotes/credentials.json     # mode 600
-{
-  "apiUrl": "https://api.myreleasenotes.ai",
-  "accessToken": "eyJ...",
-  "refreshToken": "...",
-  "expiresAt": "2026-04-08T14:00:00Z"
-}
+```bash
+dotnet run --project PatchNotes.Cli -- summaries queue
 ```
 
-Override the API URL with `PATCHNOTES_API_URL`, which is useful against a local API. The
-`client_id` is not configurable — it is a build constant, since a public client ID is not a secret.
+These variables point it at another environment. URLs must be `https`, except on localhost.
 
-## Project structure
-
-```
-PatchNotes.Cli/
-  Program.cs                    -- Entry point, command registration
-  Commands/
-    Auth/
-      LoginCommand.cs
-      StatusCommand.cs
-      LogoutCommand.cs
-    Packages/
-      ListCommand.cs
-      ShowCommand.cs
-      AddCommand.cs
-      ...
-    Sync/
-      StatusCommand.cs
-      TriggerCommand.cs
-      ...
-  ApiClient/
-    PatchNotesApiClient.cs      -- Typed HTTP client wrapping the API
-    BearerAuthHandler.cs        -- DelegatingHandler: attach access token, refresh if expired
-    PkceLoginFlow.cs            -- Loopback listener, PKCE challenge, state verification
-  Config/
-    CliConfig.cs                -- Config file + env var resolution
-    TokenStore.cs               -- OS keychain, falling back to a 600 credentials file
-  Output/
-    TableFormatter.cs           -- Human-readable table output
-    JsonFormatter.cs            -- --json output
-```
+| Variable                   | Default                                                 |
+| -------------------------- | ------------------------------------------------------- |
+| `PATCHNOTES_API_URL`       | `https://api.myreleasenotes.ai`                         |
+| `PATCHNOTES_AUTHORIZE_URL` | `https://www.myreleasenotes.ai/oauth/authorize`         |
+| `PATCHNOTES_STYTCH_URL`    | The live Stytch project's domain                        |
+| `PATCHNOTES_CLIENT_ID`     | None until the CLI is registered                        |
+| `PATCHNOTES_CONFIG_DIR`    | See [Tokens on your computer](#tokens-on-your-computer) |
 
 ## Implementation order
 
 ### Phase 0: Admin API — **complete**
 
-All fifteen endpoints are built and tested, across five stacked pull requests. They are
-usable today with a browser session cookie; none of the auth work below is needed to call them.
+All fifteen endpoints are built and tested, across five stacked pull requests. They also work
+with a browser session cookie.
 
 | Layer                    | Endpoints                                                                    |
 | ------------------------ | ---------------------------------------------------------------------------- |
@@ -966,50 +763,20 @@ Two behaviours are deliberate and worth carrying into the CLI design:
 - **`DELETE /summaries/queue` defaults to `scope=out-of-window`**, the only scope that cannot
   discard useful work. `scope=all` exists but should never be the default in a client.
 
-### Phase 1: Auth infrastructure
+### Phase 1: Sign-in — **built, not switched on**
 
-Everything from here down is CLI ergonomics, not access. The API is already reachable.
+API token check, the `/oauth/authorize` page, and `auth login`, `auth status` and `auth logout`.
+Remaining: [register the CLI](#turning-it-on).
 
-Register a **public** client in Stytch first (redirect `http://127.0.0.1/callback`, port omitted).
-No secret is issued and none is needed anywhere in this design.
-
-Web:
-
-- Mount Stytch's `<IdentityProvider />` on an authorize route in `patchnotes-web`. The CLI cannot
-  authenticate against the API alone; the browser half of the flow has to live somewhere.
-
-Server-side:
-
-- Add Bearer token validation alongside existing Stytch session auth
-- Configure JWKS validation against Stytch's endpoint
-- Add `RouteUtils.CreateBearerAuthFilter()` for `/api/admin/*` route groups
-- Leave `CreateAdminFilter()`'s role check as-is — an interactive token carries a user, so it needs
-  no scope handling
-- Add a CSRF bypass for Bearer-authenticated requests
-
-CLI:
-
-- Scaffold `PatchNotes.Cli` project with `System.CommandLine`, added to `PatchNotes.slnx`
-- Implement the PKCE loopback flow: `code_verifier`/`code_challenge`, a `127.0.0.1:0` listener,
-  `state` verification
-- Implement `auth login`, `auth status`, `auth logout`
-- Implement token storage (OS keychain, falling back to a `600` file) and silent refresh
-
-### Phase 2: Read-only commands
+### Phase 2: Read-only commands — **built**
 
 - `packages list`, `packages show`, `packages search`
-- `sync status`
-- `summaries list`
-- `summaries queue`
-- `releases list`
+- `sync status` (`--failing` for problems only)
+- `summaries list`, `summaries queue`
+- `releases list` (needs `--package-id`; without one the API returns a watchlist)
 - `users list`, `users show`
-
-These are low-risk, read-only, and immediately useful for diagnostics.
-
-`summaries queue` is worth pulling to the front of this phase. During the 2026-09-03 AI quota
-outage the queue grew unbounded for roughly fifteen hours with no way to observe it short of
-querying production directly, and the first useful question — "how much of this backlog is even
-capable of producing a summary?" — had no answer. It is read-only and depends on nothing else here.
+- `digest-emails list`, `webhook-events list`
+- `--json`, `--quiet` and exit codes, moved up from Phase 4
 
 ### Phase 3: Write commands
 
@@ -1020,12 +787,12 @@ capable of producing a summary?" — had no answer. It is read-only and depends 
 - `releases reset`
 - `email send-test`
 
+Commands that delete things should ask first, with `--yes` for scripts.
+
 ### Phase 4: Agent ergonomics
 
-- `--json` output for all commands
-- `--quiet` mode
-- Non-zero exit codes for errors with machine-readable error JSON
-- Consider a `patchnotes exec <natural-language>` command that maps to the right subcommand (uses Ollama) — optional, nice-to-have
+Mostly done in Phase 2. What's left is optional: a `patchnotes exec <natural-language>` command that maps
+to the right subcommand.
 
 ### Phase 5: Device flow (only if needed)
 
@@ -1047,7 +814,3 @@ forwarding has not solved it.
 1. **Should the CLI be distributed?** As a dotnet tool (`dotnet tool install patchnotes-cli`), a standalone binary, or just built from source? Recommendation: start as a project in the solution, built from source. Package later if there's demand.
 
 2. **Should PatchNotes.Sync be merged into the CLI?** The Sync CLI already handles `--seed`, `--init`, and sync operations. Recommendation: keep them separate for now. Sync does direct DB operations on trusted infrastructure; the CLI is an API client that works from anywhere.
-
-3. **Token lifetime**: Access tokens default to 1 hour. Recommendation: leave it. The CLI stores a refresh token (`scope=offline_access`) and renews silently, so the browser only re-opens when the refresh token itself expires.
-
-4. **JWKS caching**: How aggressively should the API cache Stytch's JWKS? Recommendation: use the standard `JwtBearerHandler` defaults (automatic caching with background refresh). No custom caching needed.
