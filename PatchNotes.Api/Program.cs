@@ -85,6 +85,7 @@ builder.Services.AddGitHubClient(options =>
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IStytchClient, StytchClient>();
+builder.Services.AddSingleton<CliTokenValidator>();
 
 builder.Services.AddCors(options =>
 {

@@ -48,7 +48,7 @@ describe("Authenticate", () => {
 
       render(<Authenticate />);
 
-      expect(mockNavigate).toHaveBeenCalledWith({ to: "/" });
+      expect(mockNavigate).toHaveBeenCalledWith({ href: "/" });
     });
 
     it("redirects to returnUrl from query params after auth", () => {
@@ -63,7 +63,7 @@ describe("Authenticate", () => {
       render(<Authenticate />);
 
       expect(mockNavigate).toHaveBeenCalledWith({
-        to: "/packages/facebook/react",
+        href: "/packages/facebook/react",
       });
     });
 
@@ -76,7 +76,7 @@ describe("Authenticate", () => {
 
       render(<Authenticate />);
 
-      expect(mockNavigate).toHaveBeenCalledWith({ to: "/" });
+      expect(mockNavigate).toHaveBeenCalledWith({ href: "/" });
     });
   });
 

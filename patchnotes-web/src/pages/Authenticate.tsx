@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Container } from "../components/ui";
 import { api } from "../api/client";
+import { safeReturnUrl } from "../utils/returnUrl";
 
 export function Authenticate() {
   const stytch = useStytch();
@@ -12,12 +13,11 @@ export function Authenticate() {
 
   const { token, tokenType, returnUrl } = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
-    const raw = params.get("returnUrl");
     return {
       token: params.get("token"),
       tokenType: params.get("stytch_token_type"),
       // Only allow relative paths to prevent open redirects
-      returnUrl: raw?.startsWith("/") ? raw : "/",
+      returnUrl: safeReturnUrl(params.get("returnUrl")) ?? "/",
     };
   }, []);
 
@@ -30,7 +30,7 @@ export function Authenticate() {
       if (!isInitialized || error) return;
 
       if (user) {
-        void navigate({ to: returnUrl });
+        void navigate({ href: returnUrl });
         return;
       }
 
@@ -55,7 +55,7 @@ export function Authenticate() {
 
           // Sync user to backend database
           const loginResponse = await api.post<{ isNewUser?: boolean }>("/users/login");
-          void navigate({ to: loginResponse?.isNewUser ? "/onboarding" : returnUrl });
+          void navigate({ href: loginResponse?.isNewUser ? "/onboarding" : returnUrl });
         } catch (err) {
           console.error("Authentication failed:", err);
           setError("Authentication failed. Please try again.");

@@ -6,23 +6,39 @@ namespace PatchNotes.Api.Routes;
 
 public static class RouteUtils
 {
-    public static Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate> CreateAuthFilter()
+    public const string SessionCookieName = "stytch_session";
+
+    /// <summary>
+    /// Requires a signed-in user, identified by the Stytch session cookie. Endpoints the admin CLI
+    /// uses pass <paramref name="allowCliToken"/> to accept its bearer token as well.
+    /// </summary>
+    public static Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate> CreateAuthFilter(
+        bool allowCliToken = false)
     {
         return (context, next) => async invocationContext =>
         {
             var httpContext = invocationContext.HttpContext;
             var stytchClient = httpContext.RequestServices.GetRequiredService<IStytchClient>();
 
-            // Get session token from cookie (set by Stytch frontend SDK)
-            var sessionToken = httpContext.Request.Cookies["stytch_session"];
-
-            if (string.IsNullOrEmpty(sessionToken))
+            StytchSessionResult? session;
+            if (allowCliToken && GetBearerToken(httpContext.Request) is { } bearerToken)
             {
-                return Results.Unauthorized();
+                // A bad token is refused here and never falls back to the cookie.
+                session = await AuthenticateCliTokenAsync(httpContext, stytchClient, bearerToken);
             }
+            else
+            {
+                // Get session token from cookie (set by Stytch frontend SDK)
+                var sessionToken = httpContext.Request.Cookies[SessionCookieName];
 
-            // Validate session with Stytch API
-            var session = await stytchClient.AuthenticateSessionAsync(sessionToken, httpContext.RequestAborted);
+                if (string.IsNullOrEmpty(sessionToken))
+                {
+                    return Results.Unauthorized();
+                }
+
+                // Validate session with Stytch API
+                session = await stytchClient.AuthenticateSessionAsync(sessionToken, httpContext.RequestAborted);
+            }
 
             if (session == null)
             {
@@ -36,6 +52,34 @@ public static class RouteUtils
             httpContext.Items["StytchSession"] = session;
 
             return await next(invocationContext);
+        };
+    }
+
+    public static string? GetBearerToken(HttpRequest request)
+    {
+        const string prefix = "Bearer ";
+        var header = request.Headers.Authorization.ToString();
+        return header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? header[prefix.Length..].Trim() : null;
+    }
+
+    private static async Task<StytchSessionResult?> AuthenticateCliTokenAsync(
+        HttpContext httpContext, IStytchClient stytchClient, string token)
+    {
+        var validator = httpContext.RequestServices.GetRequiredService<CliTokenValidator>();
+        var userId = await validator.ValidateAsync(token, httpContext.RequestAborted);
+        if (userId == null) return null;
+
+        // The token says who the user is, not what they may do. Looking the roles up each time means
+        // removing someone's admin role takes effect at once, not when their token expires.
+        var user = await stytchClient.GetUserAsync(userId, httpContext.RequestAborted);
+        if (user == null) return null;
+
+        return new StytchSessionResult
+        {
+            UserId = user.UserId,
+            SessionId = "cli",
+            Email = user.Email,
+            Roles = user.Roles,
         };
     }
 
@@ -68,7 +112,7 @@ public static class RouteUtils
     public static async Task<List<string>?> GetAuthenticatedUserWatchlistIds(
         HttpContext httpContext, PatchNotesDbContext db, IStytchClient stytchClient)
     {
-        var sessionToken = httpContext.Request.Cookies["stytch_session"];
+        var sessionToken = httpContext.Request.Cookies[SessionCookieName];
         if (string.IsNullOrEmpty(sessionToken))
             return null;
 

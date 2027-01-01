@@ -277,7 +277,8 @@ public class MockStytchClient : IStytchClient
             UserId = userId,
             Email = "test@example.com",
             Name = "Test User",
-            Status = "active"
+            Status = "active",
+            Roles = ["patch_notes_admin"]
         };
     }
 
@@ -295,9 +296,12 @@ public class MockStytchClient : IStytchClient
             UserId = userId,
             Email = email,
             Name = email,
-            Status = "active"
+            Status = "active",
+            Roles = roles
         };
     }
+
+    public void SetRoles(string userId, List<string> roles) => _users[userId].Roles = roles;
 
     public Task<StytchSessionResult?> AuthenticateSessionAsync(string sessionToken, CancellationToken cancellationToken = default)
     {

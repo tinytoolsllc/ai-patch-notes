@@ -69,7 +69,8 @@ public class StytchClient : IStytchClient
                 UserId = response.UserId,
                 Email = response.Emails?.FirstOrDefault()?.Email,
                 Name = name,
-                Status = response.Status
+                Status = response.Status,
+                Roles = response.Roles?.ToList() ?? []
             };
         }
         catch (Exception ex)

@@ -24,6 +24,7 @@ import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as AdminEmailsRouteImport } from './routes/admin_.emails'
 import { Route as AdminHealthRouteImport } from './routes/admin_.health'
 import { Route as AdminResetRouteImport } from './routes/admin_.reset'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
 import { Route as PackagesOwnerRouteImport } from './routes/packages.$owner'
 import { Route as ReleasesReleaseIdRouteImport } from './routes/releases.$releaseId'
 import { Route as PackagesOwnerIndexRouteImport } from './routes/packages.$owner.index'
@@ -104,6 +105,13 @@ const AdminResetRoute = AdminResetRouteImport.update({
   path: '/admin/reset',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/admin_.reset.lazy').then((d) => d.Route))
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import('./routes/oauth.authorize.lazy').then((d) => d.Route),
+)
 const PackagesOwnerRoute = PackagesOwnerRouteImport.update({
   id: '/packages/$owner',
   path: '/packages/$owner',
@@ -145,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/reset': typeof AdminResetRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/packages/$owner': typeof PackagesOwnerRouteWithChildren
   '/releases/$releaseId': typeof ReleasesReleaseIdRoute
   '/packages/$owner/$repo': typeof PackagesOwnerRepoRoute
@@ -166,6 +175,7 @@ export interface FileRoutesByTo {
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/reset': typeof AdminResetRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/releases/$releaseId': typeof ReleasesReleaseIdRoute
   '/packages/$owner/$repo': typeof PackagesOwnerRepoRoute
   '/packages/$owner': typeof PackagesOwnerIndexRoute
@@ -187,6 +197,7 @@ export interface FileRoutesById {
   '/admin_/emails': typeof AdminEmailsRoute
   '/admin_/health': typeof AdminHealthRoute
   '/admin_/reset': typeof AdminResetRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/packages/$owner': typeof PackagesOwnerRouteWithChildren
   '/releases/$releaseId': typeof ReleasesReleaseIdRoute
   '/packages/$owner/$repo': typeof PackagesOwnerRepoRoute
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/health'
     | '/admin/reset'
+    | '/oauth/authorize'
     | '/packages/$owner'
     | '/releases/$releaseId'
     | '/packages/$owner/$repo'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/health'
     | '/admin/reset'
+    | '/oauth/authorize'
     | '/releases/$releaseId'
     | '/packages/$owner/$repo'
     | '/packages/$owner'
@@ -251,6 +264,7 @@ export interface FileRouteTypes {
     | '/admin_/emails'
     | '/admin_/health'
     | '/admin_/reset'
+    | '/oauth/authorize'
     | '/packages/$owner'
     | '/releases/$releaseId'
     | '/packages/$owner/$repo'
@@ -273,6 +287,7 @@ export interface RootRouteChildren {
   AdminEmailsRoute: typeof AdminEmailsRoute
   AdminHealthRoute: typeof AdminHealthRoute
   AdminResetRoute: typeof AdminResetRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
   PackagesOwnerRoute: typeof PackagesOwnerRouteWithChildren
   ReleasesReleaseIdRoute: typeof ReleasesReleaseIdRoute
 }
@@ -384,6 +399,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminResetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/packages/$owner': {
       id: '/packages/$owner'
       path: '/packages/$owner'
@@ -445,6 +467,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminEmailsRoute: AdminEmailsRoute,
   AdminHealthRoute: AdminHealthRoute,
   AdminResetRoute: AdminResetRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
   PackagesOwnerRoute: PackagesOwnerRouteWithChildren,
   ReleasesReleaseIdRoute: ReleasesReleaseIdRoute,
 }
