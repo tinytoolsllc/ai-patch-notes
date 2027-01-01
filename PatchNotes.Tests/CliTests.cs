@@ -16,7 +16,7 @@ using PatchNotes.Data;
 namespace PatchNotes.Tests;
 
 /// <summary>Runs the real CLI against the real API, with only Stytch and the browser faked.</summary>
-public class CliTests : IAsyncLifetime
+public partial class CliTests : IAsyncLifetime
 {
     private const string StytchUrl = "https://test.customers.stytch.dev";
     private const string ClientId = "connected-app-test-cli";
@@ -25,6 +25,7 @@ public class CliTests : IAsyncLifetime
     private readonly PatchNotesApiFixture _fixture = new();
     private readonly CliTokenAuthTests.SigningKey _key = new("key-1");
     private FakeStytch _stytch = null!;
+    private Router _router = null!;
     private HttpClient _http = null!;
 
     public async Task InitializeAsync()
@@ -46,7 +47,8 @@ public class CliTests : IAsyncLifetime
         });
         await _fixture.InitializeAsync();
         _stytch = new FakeStytch(_key);
-        _http = new HttpClient(new Router(_stytch, _fixture.Server.CreateHandler()));
+        _router = new Router(_stytch, _fixture.Server.CreateHandler());
+        _http = new HttpClient(_router);
     }
 
     public async Task DisposeAsync()
@@ -237,11 +239,15 @@ public class CliTests : IAsyncLifetime
 
     private Task<Result> RunAsync(params string[] args) => RunAsync(Settings(), Approve, args);
 
-    private async Task<Result> RunAsync(CliSettings settings, Func<Uri, Task> browser, params string[] args)
+    private Task<Result> RunAsync(CliSettings settings, Func<Uri, Task> browser, params string[] args) =>
+        RunAsync(settings, browser, null, args);
+
+    private async Task<Result> RunAsync(CliSettings settings, Func<Uri, Task> browser, string? answer, string[] args)
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        var exitCode = await EntryPoint.Create(settings, _http, url => _ = browser(url), output, error)
+        var exitCode = await EntryPoint.Create(settings, _http, url => _ = browser(url), output, error,
+                answer is null ? null : new StringReader(answer))
             .Build().Parse(args).InvokeAsync();
         return new Result(exitCode, output.ToString(), error.ToString());
     }
@@ -271,10 +277,13 @@ public class CliTests : IAsyncLifetime
     {
         private readonly HttpMessageInvoker _api = new(api);
 
+        public bool FailApi { get; set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
             request.RequestUri!.Host switch
             {
                 "test.customers.stytch.dev" => stytch.HandleAsync(request),
+                "api.test" when FailApi => throw new HttpRequestException("connection reset"),
                 "api.test" => _api.SendAsync(request, ct),
                 _ => throw new InvalidOperationException($"Unexpected request to {request.RequestUri}"),
             };

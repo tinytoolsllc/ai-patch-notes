@@ -3,8 +3,9 @@ using System.Text.Json.Nodes;
 
 namespace PatchNotes.Cli;
 
-internal sealed class Commands(
-    ApiClient api, LoginFlow login, StytchOAuth oauth, TokenStore store, TextWriter output, TextWriter error)
+internal sealed partial class Commands(
+    ApiClient api, LoginFlow login, StytchOAuth oauth, TokenStore store, TextWriter output, TextWriter error,
+    TextReader? input)
 {
     private readonly Option<bool> _json = new("--json") { Description = "Print the API's response as JSON", Recursive = true };
     private readonly Option<bool> _quiet = new("--quiet", "-q") { Description = "Print errors only", Recursive = true };
@@ -14,6 +15,8 @@ internal sealed class Commands(
         var root = new RootCommand("Manage PatchNotes from the terminal") { Auth(), Packages(), Sync(), Summaries() };
         root.Add(Releases());
         root.Add(Users());
+        root.Add(Templates());
+        root.Add(Email());
         root.Add(new Command("digest-emails", "Digest emails that were sent") { DigestEmails() });
         root.Add(new Command("webhook-events", "Stripe and Stytch events that were processed") { WebhookEvents() });
         root.Add(_json);
@@ -79,6 +82,9 @@ internal sealed class Commands(
                 new("npm", "npmName"), new("Last fetched", "lastFetchedAt")]),
             Show("Show one package", "/api/packages/"),
             search,
+            AddPackage(),
+            UpdatePackage(),
+            DeletePackage(),
         };
     }
 
@@ -101,7 +107,7 @@ internal sealed class Commands(
                 new("Disabled", "isSyncDisabled"), new("Last fetched", "lastFetchedAt"), new("Last error", "lastFailureMessage")]);
         });
 
-        return new Command("sync", "Fetching releases from GitHub") { status };
+        return new Command("sync", "Fetching releases from GitHub") { status, TriggerSync(), ResetSync(), DisableSync() };
     }
 
     private Command Summaries()
@@ -133,6 +139,9 @@ internal sealed class Commands(
                 new("Prerelease", "isPrerelease"), new("Has summary", "hasSummary"), new("Stale", "staleReleaseCount"),
                 new("Updated", "updatedAt")]),
             queue,
+            ResetSummaries(),
+            RegenerateAllSummaries(),
+            DrainSummaries(),
         };
     }
 
@@ -151,7 +160,7 @@ internal sealed class Commands(
                 ("limit", result.GetValue(limit)), ("offset", result.GetValue(offset))], ct),
             [new("Id", "id"), new("Tag", "tag"), new("Title", "title"), new("Published", "publishedAt"), new("Fetched", "fetchedAt")]));
 
-        return new Command("releases", "Releases") { list };
+        return new Command("releases", "Releases") { list, ResetReleases() };
     }
 
     private Command Users()
