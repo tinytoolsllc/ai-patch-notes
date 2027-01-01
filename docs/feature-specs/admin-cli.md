@@ -2,8 +2,8 @@
 
 > A command-line tool for managing the PatchNotes application, usable by humans and AI agents.
 
-**Status.** The admin API, browser sign-in and the read-only commands are built. The
-commands that change things are next: see [Implementation order](#implementation-order).
+**Status.** The admin API, browser sign-in and every command below are built. What's left is
+optional: see [Implementation order](#implementation-order).
 
 ## Motivation
 
@@ -669,9 +669,9 @@ patchnotes auth logout            -- Remove stored tokens
 
 patchnotes packages list          -- List all packages with sync health
 patchnotes packages show <id>     -- Package details
-patchnotes packages add <owner/repo> [--name <name>] [--npm-name <name>]
+patchnotes packages add <owner/repo> [--name <name>] [--npm-name <name>] [--tag-prefix <p>]
 patchnotes packages update <id> [--name <n>] [--npm-name <n>] [--tag-prefix <p>]
-patchnotes packages delete <id>
+patchnotes packages delete <id>   -- Also deletes its releases and summaries (asks first)
 patchnotes packages search <query>  -- Search GitHub repos (via /api/github/search)
 
 patchnotes sync status            -- Sync health overview (failures, disabled)
@@ -680,16 +680,16 @@ patchnotes sync reset <id>        -- Clear failure tracking, re-enable
 patchnotes sync disable <id>      -- Disable sync for a package
 
 patchnotes summaries list [--package-id <id>]  -- List summaries with operational metadata
-patchnotes summaries reset <id>                -- Mark releases stale for one package
-patchnotes summaries regenerate-all            -- Reset and regenerate all summaries
+patchnotes summaries reset <id>                -- Delete one package's summaries and queue them again (asks first)
+patchnotes summaries regenerate-all            -- The same for every package (shows the counts and asks first)
 patchnotes summaries queue                     -- Show the summarization backlog and why each entry is queued
 patchnotes summaries queue --out-of-window     -- Only entries that can no longer affect any summary
 patchnotes summaries drain --out-of-window     -- Clear entries that can never change output (safe)
-patchnotes summaries drain --package-id <id>   -- Drain one package
-patchnotes summaries drain --all               -- Clear the whole backlog (does not delete summaries)
+patchnotes summaries drain --package-id <id>   -- Drain one package (asks first)
+patchnotes summaries drain --all               -- Clear the whole backlog; written summaries stay (asks first)
 
 patchnotes releases list --package-id <id> [--days <n>]
-patchnotes releases reset <package-id>  -- Delete releases + summaries, re-fetch
+patchnotes releases reset <package-id>  -- Delete releases + summaries, re-fetch (asks first)
 
 patchnotes users list [--search <q>] [--pro] [--sort createdAt|lastLoginAt]
 patchnotes users show <id>        -- User details + subscription + watchlist
@@ -697,17 +697,28 @@ patchnotes users show <id>        -- User details + subscription + watchlist
 patchnotes digest-emails list [--user-id <id>] [--status sent|failed] [--since <date>]
 
 patchnotes templates list         -- List watchlist templates
-patchnotes templates create <name> --description <desc>
+patchnotes templates create <name> [--description <desc>] [--sort-order <n>]
 patchnotes templates update <id> [--name <n>] [--description <d>] [--sort-order <n>]
-patchnotes templates delete <id>
-patchnotes templates set-packages <id> --packages <pkg1,pkg2,...>
+patchnotes templates delete <id>  -- Asks first
+patchnotes templates set-packages <id> --packages <pkg1,pkg2,...>  -- Replaces the list (asks first)
 
 patchnotes webhook-events list [--since <date>]  -- Query processed webhook events
 
 patchnotes email templates list
-patchnotes email templates show <id>
+patchnotes email templates show <id> [--save <new-file>]
+patchnotes email templates update <id> [--subject <s>] [--file <file>]  -- Asks first
 patchnotes email send-test <template-id> --to <email>
 ```
+
+### Confirmation
+
+Commands that cannot be undone ask first, and name the package so a wrong ID gets noticed. `--yes` skips
+the question. Without `--yes`, a script gets an error instead of a question nobody can answer.
+
+These don't ask, because they lose nothing: `sync disable` and `sync reset`, which undo each other, and
+`summaries drain --out-of-window`, which clears entries that cannot change a summary.
+
+If the connection drops during a change, the CLI doesn't retry. It says the change may have been made.
 
 ### Output
 
@@ -780,16 +791,16 @@ API token check, the `/oauth/authorize` page, and `auth login`, `auth status` an
 - `digest-emails list`, `webhook-events list`
 - `--json`, `--quiet` and exit codes, moved up from Phase 4
 
-### Phase 3: Write commands
+### Phase 3: Commands that change things — **built**
 
 - `packages add`, `packages update`, `packages delete`
 - `sync trigger`, `sync reset`, `sync disable`
-- `summaries reset`, `summaries regenerate-all`
-- `summaries drain` (start with `--out-of-window`, which cannot discard useful work)
+- `summaries reset`, `summaries regenerate-all`, `summaries drain`
 - `releases reset`
-- `email send-test`
+- `templates list`, `create`, `update`, `delete`, `set-packages`
+- `email templates list`, `show`, `update`, and `email send-test`
 
-Commands that delete things should ask first, with `--yes` for scripts.
+`templates list` uses the public route, which returns the first eight templates only.
 
 ### Phase 4: Agent ergonomics
 
