@@ -2,9 +2,8 @@
 
 > A command-line tool for managing the PatchNotes application, usable by humans and AI agents.
 
-**Status.** The admin API, browser sign-in and the read-only commands are built. Sign-in stays off
-until the CLI is [registered with Stytch](#turning-it-on). The commands that change things are next:
-see [Implementation order](#implementation-order).
+**Status.** The admin API, browser sign-in and the read-only commands are built. The
+commands that change things are next: see [Implementation order](#implementation-order).
 
 ## Motivation
 
@@ -265,16 +264,19 @@ One table (both migration contexts), four endpoints, one web route, and the poll
 Meaningfully more than the loopback flow, which is why it is not the default and why the SSH
 forwarding workaround is worth ruling out first.
 
-### Turning it on
+### Registration in Stytch
 
-The test project is registered (`connected-app-test-370e6c5e-1210-41b6-9aa4-8e60809714f8`). Live still
-needs the same, by hand in the Stytch dashboard:
+The CLI is registered as a **First-Party Public** app, with the redirect URL `http://127.0.0.1/callback`
+and 60-minute access tokens. Client IDs are not secret.
 
-1. Under Connected Apps, create a **First-Party Public** app with the redirect URL
-   `http://127.0.0.1/callback` and a 60-minute access token.
-2. Put its client ID in `Stytch:CliClientId` (API) and `CliSettings.cs` (CLI). It is not a secret.
+| Project | Client ID                                                 |
+| ------- | --------------------------------------------------------- |
+| Live    | `connected-app-live-7fa3b439-96e0-48d3-92de-c7c102be1327` |
+| Test    | `connected-app-test-370e6c5e-1210-41b6-9aa4-8e60809714f8` |
 
-The dashboard's Authorization URL can stay empty: the CLI opens our page directly.
+The live ID is in `Stytch:CliClientId` (API) and `CliSettings.cs` (CLI). Leave the dashboard's
+Authorization URL and JWT audience empty: the CLI opens our page directly, and the API expects the
+default audience, the project ID.
 
 **Confirmed against the test project,** where Stytch's documentation is unclear:
 
@@ -282,7 +284,7 @@ The dashboard's Authorization URL can stay empty: the CLI opens our page directl
 - The access token contains `client_id`, and its issuer is the project domain.
 - Refresh tokens are replaced on use, and stop working after `auth logout`.
 
-Until `Stytch:CliClientId` is set, the API refuses all bearer tokens.
+To switch CLI access off, empty `Stytch:CliClientId`: the API then refuses all bearer tokens.
 
 ## Admin API Surface
 
@@ -737,7 +739,7 @@ These variables point it at another environment. URLs must be `https`, except on
 | `PATCHNOTES_API_URL`       | `https://api.myreleasenotes.ai`                         |
 | `PATCHNOTES_AUTHORIZE_URL` | `https://www.myreleasenotes.ai/oauth/authorize`         |
 | `PATCHNOTES_STYTCH_URL`    | The live Stytch project's domain                        |
-| `PATCHNOTES_CLIENT_ID`     | None until the CLI is registered                        |
+| `PATCHNOTES_CLIENT_ID`     | The live app's ID                                       |
 | `PATCHNOTES_CONFIG_DIR`    | See [Tokens on your computer](#tokens-on-your-computer) |
 
 ## Implementation order
@@ -764,10 +766,9 @@ Two behaviours are deliberate and worth carrying into the CLI design:
 - **`DELETE /summaries/queue` defaults to `scope=out-of-window`**, the only scope that cannot
   discard useful work. `scope=all` exists but should never be the default in a client.
 
-### Phase 1: Sign-in — **built, not switched on**
+### Phase 1: Sign-in — **built**
 
 API token check, the `/oauth/authorize` page, and `auth login`, `auth status` and `auth logout`.
-Remaining: [register the CLI](#turning-it-on).
 
 ### Phase 2: Read-only commands — **built**
 
