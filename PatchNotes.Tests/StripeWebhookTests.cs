@@ -367,6 +367,23 @@ public class StripeWebhookTests : IAsyncLifetime
 
     #region Transport
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task HandleWebhook_GivenNoSignature_ReturnsBadRequest(string? signature)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/stripe")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+        if (signature is not null)
+            request.Headers.TryAddWithoutValidation("Stripe-Signature", signature);
+
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task HandleWebhook_GivenInvalidSignature_ReturnsBadRequest()
     {

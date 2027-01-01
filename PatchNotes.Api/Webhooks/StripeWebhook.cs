@@ -26,6 +26,14 @@ public static class StripeWebhook
                 return Results.StatusCode(503);
             }
 
+            // ConstructEvent throws NullReferenceException, not StripeException, without a signature
+            string? signature = httpContext.Request.Headers["Stripe-Signature"];
+            if (string.IsNullOrEmpty(signature))
+            {
+                logger.LogWarning("Stripe webhook rejected: no Stripe-Signature header");
+                return Results.BadRequest(new { error = "Invalid signature" });
+            }
+
             // Read the raw body for signature verification
             using var reader = new StreamReader(httpContext.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -35,7 +43,7 @@ public static class StripeWebhook
             {
                 stripeEvent = EventUtility.ConstructEvent(
                     body,
-                    httpContext.Request.Headers["Stripe-Signature"],
+                    signature,
                     webhookSecret,
                     throwOnApiVersionMismatch: true
                 );
