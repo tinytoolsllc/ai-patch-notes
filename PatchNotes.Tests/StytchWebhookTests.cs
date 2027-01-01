@@ -10,7 +10,7 @@ namespace PatchNotes.Tests;
 
 public class StytchWebhookTests : IAsyncLifetime
 {
-    // Valid Svix secret format: whsec_ + base64-encoded bytes
+    // Valid webhook secret format: whsec_ + base64-encoded bytes
     private const string TestWebhookSecret = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
     private readonly byte[] _secretBytes = Convert.FromBase64String("MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw");
 
@@ -35,10 +35,10 @@ public class StytchWebhookTests : IAsyncLifetime
         _fixture.Dispose();
     }
 
-    private (string id, string timestamp, string signature) SignPayload(string body)
+    private (string id, string timestamp, string signature) SignPayload(string body, DateTimeOffset? signedAt = null)
     {
         var msgId = "msg_" + Guid.NewGuid().ToString("N")[..20];
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+        var timestamp = (signedAt ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds().ToString();
         var toSign = $"{msgId}.{timestamp}.{body}";
         using var hmac = new HMACSHA256(_secretBytes);
         var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(toSign));
@@ -100,6 +100,48 @@ public class StytchWebhookTests : IAsyncLifetime
         var response = await _client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task HandleWebhook_GivenBodyChangedAfterSigning_Returns401()
+    {
+        var (id, ts, sig) = SignPayload("""{"action":"CREATE","id":"user-test-123","object_type":"user"}""");
+        var request = CreateWebhookRequest(
+            """{"action":"DELETE","id":"user-test-123","object_type":"user"}""",
+            svixId: id, svixTimestamp: ts, svixSignature: sig);
+
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [InlineData(-10)]
+    [InlineData(10)]
+    public async Task HandleWebhook_GivenTimestampOutsideTolerance_Returns401(int minutesFromNow)
+    {
+        // Correctly signed, so only the timestamp check can reject it
+        var body = """{"action":"CREATE","id":"user-test-123","object_type":"user"}""";
+        var (id, ts, sig) = SignPayload(body, DateTimeOffset.UtcNow.AddMinutes(minutesFromNow));
+        var request = CreateWebhookRequest(body, svixId: id, svixTimestamp: ts, svixSignature: sig);
+
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task HandleWebhook_GivenValidSignatureLastOfSeveral_IsAccepted()
+    {
+        // While a secret is rotated, the header carries one signature per active secret
+        var body = $$$"""{"action":"CREATE","id":"{{{PatchNotesApiFixture.TestUserId}}}","object_type":"user"}""";
+        var (id, ts, sig) = SignPayload(body);
+        var otherSecret = "v1," + Convert.ToBase64String(new byte[32]);
+        var request = CreateWebhookRequest(body, svixId: id, svixTimestamp: ts, svixSignature: $"{otherSecret} {sig}");
+
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
