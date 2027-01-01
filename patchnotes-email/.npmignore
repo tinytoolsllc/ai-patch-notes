@@ -1,7 +1,8 @@
-src/
-scripts/
-prisma/
-prisma.config.ts
+/src/
+/scripts/
+/prisma/
+/generated/
+/prisma.config.ts
 local.settings.json
 tsconfig.json
 *.test.ts

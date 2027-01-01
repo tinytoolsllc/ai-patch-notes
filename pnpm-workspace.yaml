@@ -9,6 +9,13 @@ catalog:
   "@types/node": 22.x
   tailwindcss: ^4.2.2
   vitest: ^4.1.9
-onlyBuiltDependencies:
-  - esbuild
-  - msw
+# Which dependencies may run install scripts. pnpm fails the install on any
+# package with a script that is not listed here.
+allowBuilds:
+  azure-functions-core-tools: true
+  esbuild: true
+  msw: true
+  "@prisma/engines": false
+  prisma: false
+  protobufjs: false
+  sharp: false

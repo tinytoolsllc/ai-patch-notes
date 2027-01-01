@@ -15,23 +15,12 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "10.28.0"
+      "version": "12.31.0"
     },
     "runtime": {
       "name": "node",
       "version": ">=22",
       "onFail": "error"
     }
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "azure-functions-core-tools",
-      "esbuild",
-      "msw"
-    ],
-    "ignoredBuiltDependencies": [
-      "@prisma/engines",
-      "prisma"
-    ]
   }
 }
