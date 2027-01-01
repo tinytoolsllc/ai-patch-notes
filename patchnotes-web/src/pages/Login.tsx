@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { getStytchLoginConfig, getStytchPresentation } from "../auth/stytch";
 import { useTheme } from "../components/theme";
 import { ThemeToggle } from "../components/theme";
+import { safeReturnUrl } from "../utils/returnUrl";
 
 export function Login() {
   const { user, isInitialized } = useStytchUser();
@@ -14,7 +15,7 @@ export function Login() {
   const { returnUrl } = useSearch({ from: "/login" });
 
   // Only accept relative paths to prevent open redirects
-  const validReturnUrl = returnUrl?.startsWith("/") ? returnUrl : undefined;
+  const validReturnUrl = safeReturnUrl(returnUrl);
 
   const stytchPresentation = useMemo(
     () => getStytchPresentation(resolvedTheme === "dark"),
@@ -29,7 +30,8 @@ export function Login() {
   useEffect(
     function redirectAuthenticatedUser() {
       if (isInitialized && user) {
-        void navigate({ to: destination });
+        // href, because the destination may have a query string
+        void navigate({ href: destination });
       }
     },
     [user, isInitialized, navigate, destination],

@@ -11,7 +11,7 @@ public static class PackageRoutes
 {
     public static WebApplication MapPackageRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
         var requireAdmin = RouteUtils.CreateAdminFilter();
 
         var group = app.MapGroup("/api/packages").WithTags("Packages");

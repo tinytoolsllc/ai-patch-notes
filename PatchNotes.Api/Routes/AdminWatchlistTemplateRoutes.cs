@@ -15,7 +15,7 @@ public static class AdminWatchlistTemplateRoutes
 {
     public static WebApplication MapAdminWatchlistTemplateRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
         var requireAdmin = RouteUtils.CreateAdminFilter();
 
         // Management sits on the same path as the public read, not a parallel /api/admin one.

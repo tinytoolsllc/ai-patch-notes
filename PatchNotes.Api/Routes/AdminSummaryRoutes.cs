@@ -10,7 +10,7 @@ public static class AdminSummaryRoutes
 
     public static WebApplication MapAdminSummaryRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
         var requireAdmin = RouteUtils.CreateAdminFilter();
 
         var group = app.MapGroup("/api/admin/summaries")

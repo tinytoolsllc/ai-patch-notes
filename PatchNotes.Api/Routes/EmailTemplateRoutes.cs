@@ -8,7 +8,7 @@ public static class EmailTemplateRoutes
 {
     public static WebApplication MapEmailTemplateRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
         var requireAdmin = RouteUtils.CreateAdminFilter();
 
         var group = app.MapGroup("/api/admin/email-templates").WithTags("EmailTemplates");

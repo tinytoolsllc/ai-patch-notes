@@ -1,3 +1,5 @@
+using PatchNotes.Api.Routes;
+
 namespace PatchNotes.Api.Middleware;
 
 public class CsrfMiddleware
@@ -33,6 +35,15 @@ public class CsrfMiddleware
 
         // Skip CSRF validation for webhook endpoints (they use their own signature verification)
         if (context.Request.Path.StartsWithSegments("/webhooks"))
+        {
+            await _next(context);
+            return;
+        }
+
+        // CSRF works by making a browser send its cookie. The CLI sends a token that browsers never
+        // attach by themselves, and no cookie, so there is nothing to forge and no Origin to check.
+        if (RouteUtils.GetBearerToken(context.Request) is not null
+            && !context.Request.Cookies.ContainsKey(RouteUtils.SessionCookieName))
         {
             await _next(context);
             return;

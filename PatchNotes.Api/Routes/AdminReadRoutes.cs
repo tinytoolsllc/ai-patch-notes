@@ -21,7 +21,7 @@ public static class AdminReadRoutes
 
     public static WebApplication MapAdminReadRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
         var requireAdmin = RouteUtils.CreateAdminFilter();
 
         MapUsers(app, requireAuth, requireAdmin);

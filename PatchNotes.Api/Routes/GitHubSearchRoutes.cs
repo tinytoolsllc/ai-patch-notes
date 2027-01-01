@@ -6,7 +6,7 @@ public static class GitHubSearchRoutes
 {
     public static WebApplication MapGitHubSearchRoutes(this WebApplication app)
     {
-        var requireAuth = RouteUtils.CreateAuthFilter();
+        var requireAuth = RouteUtils.CreateAuthFilter(allowCliToken: true);
 
         var group = app.MapGroup("/api/github").WithTags("GitHubSearch");
 

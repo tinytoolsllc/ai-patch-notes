@@ -82,4 +82,9 @@ public class StytchUser
     /// The user's status (active, pending, deleted).
     /// </summary>
     public string? Status { get; set; }
+
+    /// <summary>
+    /// The user's role IDs.
+    /// </summary>
+    public List<string> Roles { get; set; } = [];
 }
