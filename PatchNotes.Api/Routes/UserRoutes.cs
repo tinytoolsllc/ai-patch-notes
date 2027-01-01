@@ -7,6 +7,8 @@ namespace PatchNotes.Api.Routes;
 
 public static class UserRoutes
 {
+    private static readonly TimeSpan EmailChangeWindow = TimeSpan.FromMinutes(10);
+
     public static WebApplication MapUserRoutes(this WebApplication app)
     {
         var group = app.MapGroup("/api/users").WithTags("Users");
@@ -217,6 +219,74 @@ public static class UserRoutes
         .Produces<UserDto>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .WithName("UpdateCurrentUser");
+
+        // POST /api/users/me/confirm-email-change - Make the address the user just verified their only one
+        group.MapPost("/me/confirm-email-change", async (HttpContext httpContext, PatchNotesDbContext db, IStytchClient stytchClient, ILoggerFactory loggerFactory) =>
+        {
+            var logger = loggerFactory.CreateLogger("PatchNotes.Api.Routes.UserRoutes");
+            var session = (StytchSessionResult)httpContext.Items["StytchSession"]!;
+
+            var user = await db.Users.FirstOrDefaultAsync(u => u.StytchUserId == session.UserId);
+            if (user == null)
+            {
+                return Results.NotFound(new ApiError("User not found"));
+            }
+
+            // Only a link followed moments ago says which address the user wants. Their other
+            // addresses are about to be removed, so this must never be a guess.
+            var verified = session.VerifiedEmail;
+            if (verified == null || DateTimeOffset.UtcNow - verified.VerifiedAt > EmailChangeWindow)
+            {
+                return Results.Conflict(new ApiError("Verify the new email address first"));
+            }
+
+            var stytchUser = await stytchClient.GetUserAsync(session.UserId);
+            if (stytchUser == null)
+            {
+                return Results.Json(new ApiError("Could not fetch user from Stytch"), statusCode: 502);
+            }
+
+            var newEmail = stytchUser.Emails.FirstOrDefault(e => e.EmailId == verified.EmailId);
+            if (newEmail == null)
+            {
+                return Results.Conflict(new ApiError("The verified email address is no longer on this account"));
+            }
+
+            foreach (var oldEmail in stytchUser.Emails.Where(e => e.EmailId != newEmail.EmailId))
+            {
+                try
+                {
+                    await stytchClient.DeleteEmailAsync(oldEmail.EmailId);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Failed to remove email {EmailId} from Stytch user {StytchUserId}",
+                        oldEmail.EmailId, session.UserId);
+                    return Results.Json(new ApiError("Failed to remove the old email address"), statusCode: 502);
+                }
+            }
+
+            user.Email = newEmail.Email;
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new UserDto
+            {
+                Id = user.Id,
+                StytchUserId = user.StytchUserId,
+                Email = user.Email,
+                Name = user.Name,
+                CreatedAt = user.CreatedAt,
+                LastLoginAt = user.LastLoginAt,
+                IsPro = user.IsPro || session.IsAdmin,
+                IsAdmin = session.IsAdmin
+            });
+        })
+        .AddEndpointFilterFactory(RouteUtils.CreateAuthFilter())
+        .Produces<UserDto>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status409Conflict)
+        .Produces(StatusCodes.Status502BadGateway)
+        .WithName("ConfirmEmailChange");
 
         // GET /api/users/me/email-preferences - Get current email preferences
         group.MapGet("/me/email-preferences", async (HttpContext httpContext, PatchNotesDbContext db) =>

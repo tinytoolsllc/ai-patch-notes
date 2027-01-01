@@ -301,6 +301,23 @@ public class MockStytchClient : IStytchClient
         };
     }
 
+    public List<string> DeletedEmailIds { get; } = [];
+    public bool FailDeleteEmail { get; set; }
+
+    public void SetEmails(string sessionToken, VerifiedEmail? verified, params StytchEmail[] emails)
+    {
+        var session = _sessions[sessionToken];
+        session.VerifiedEmail = verified;
+        _users[session.UserId].Emails = [.. emails];
+    }
+
+    public Task DeleteEmailAsync(string emailId, CancellationToken cancellationToken = default)
+    {
+        if (FailDeleteEmail) throw new InvalidOperationException("Stytch said no");
+        DeletedEmailIds.Add(emailId);
+        return Task.CompletedTask;
+    }
+
     public void SetRoles(string userId, List<string> roles) => _users[userId].Roles = roles;
 
     public Task<StytchSessionResult?> AuthenticateSessionAsync(string sessionToken, CancellationToken cancellationToken = default)
