@@ -1,6 +1,8 @@
 version: 2
 updates:
-  # npm dependencies for root (husky)
+  # npm dependencies for the whole pnpm workspace. One entry at the root covers
+  # patchnotes-web and patchnotes-email; separate entries for them cannot see the
+  # root lockfile or the catalog, and open PRs that fail a frozen install.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -11,50 +13,12 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     groups:
-      dev-dependencies:
-        patterns:
-          - "*"
-        dependency-type: "development"
-
-  # npm dependencies for React frontend
-  - package-ecosystem: "npm"
-    directory: "/patchnotes-web"
-    schedule:
-      interval: "weekly"
-    ignore:
-      # @types/node major must track devEngines.runtime.node (>=22).
-      # Pinned to 22.x via the catalog in pnpm-workspace.yaml.
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
-    groups:
       production:
         dependency-type: "production"
-        patterns:
-          - "*"
+        update-types: ["minor", "patch"]
       dev-dependencies:
         dependency-type: "development"
-        patterns:
-          - "*"
-
-  # npm dependencies for email Azure Function
-  - package-ecosystem: "npm"
-    directory: "/patchnotes-email"
-    schedule:
-      interval: "weekly"
-    ignore:
-      # @types/node major must track devEngines.runtime.node (>=22).
-      # Pinned to 22.x via the catalog in pnpm-workspace.yaml.
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
-    groups:
-      production:
-        dependency-type: "production"
-        patterns:
-          - "*"
-      dev-dependencies:
-        dependency-type: "development"
-        patterns:
-          - "*"
+        update-types: ["minor", "patch"]
 
   # NuGet dependencies for .NET projects
   - package-ecosystem: "nuget"
@@ -75,11 +39,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    ignore:
-      # v6 bootstraps pnpm v11-rc, which is incompatible with our lockfile.
-      # Action is pinned to v5 in the workflows (see 5c866dd).
-      - dependency-name: "pnpm/action-setup"
-        versions: [">=6"]
     groups:
       actions:
         patterns:

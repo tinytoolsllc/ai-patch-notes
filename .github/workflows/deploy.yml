@@ -62,17 +62,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      # pnpm's version comes from devEngines.packageManager in package.json.
+      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          version: 10.28.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          runtime: node@22
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir ${{ github.workspace }}
@@ -83,33 +79,34 @@ jobs:
       - name: Prepare deployment package
         working-directory: ${{ github.workspace }}
         run: |
-          pnpm --filter patchnotes-email deploy publish/email-function --prod
-          cp patchnotes-email/host.json publish/email-function/
-          # Re-install with a hoisted layout so Azure Functions can resolve all deps.
-          #
-          # pnpm's node_modules is symlink-based. functions-action zips the folder
-          # preserving (not resolving) symlinks, and the Functions runtime does not
-          # follow symlinks in a zip deployment, so deps fail to resolve at runtime.
-          #
-          # This is NOT temporary scaffolding -- upstream has no fix and none is queued:
+          # Hoisted, because pnpm's default node_modules is symlink-based:
+          # functions-action zips the folder without resolving symlinks, and the
+          # Functions runtime does not follow them, so deps fail to resolve.
+          # Still unfixed upstream -- check before removing this flag:
           #   https://github.com/Azure/functions-action/issues/332
-          #     (open since 2026-03, zero comments, still labelled need-to-triage)
-          #   https://github.com/Azure/azure-functions-nodejs-library/issues/260
-          #     (open since 2024-05, still labelled "Needs: Attention")
-          # Please don't "clean this up" without checking those first.
           #
-          # The empty pnpm-workspace.yaml detaches this directory from the parent
-          # workspace so pnpm doesn't walk up and re-attach it.
-          #
-          # NOTE: this is the only install in the repo using --no-frozen-lockfile, so
-          # it is the one place a pnpm major upgrade can silently change resolution.
-          # Validate any pnpm major bump by deploying and confirming the function
-          # actually starts -- green CI only proves the package builds.
-          cd publish/email-function
-          echo "node-linker=hoisted" > .npmrc
-          echo "" > pnpm-workspace.yaml
-          pnpm install --prod --no-frozen-lockfile
-          rm .npmrc pnpm-workspace.yaml
+          # Green CI only proves the package builds. After a pnpm major bump,
+          # confirm the deployed function actually starts.
+          pnpm --filter patchnotes-email deploy publish/email-function --prod --node-linker hoisted
+          cp patchnotes-email/host.json publish/email-function/
+          links=$(find publish/email-function -type l -not -path '*/node_modules/.bin/*')
+          if [ -n "$links" ]; then
+            echo "::error::Email package contains symlinks, which Azure Functions cannot resolve:"
+            echo "$links"
+            exit 1
+          fi
+
+      # Packaging can drop files that the build produced, which only shows up as a
+      # function that will not start. Load each one from the package to catch it.
+      - name: Check packaged functions load
+        working-directory: publish/email-function
+        env:
+          RESEND_API_KEY: placeholder # required at import; nothing is sent
+        run: |
+          for f in dist/src/functions/*.js; do
+            node -e 'require(require("path").resolve(process.argv[1])); process.exit(0)' "$f"
+            echo "loaded $f"
+          done
 
       - name: Upload Email Function artifact
         uses: actions/upload-artifact@v7
@@ -126,17 +123,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      # pnpm's version comes from devEngines.packageManager in package.json.
+      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          version: 10.28.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          runtime: node@22
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir ${{ github.workspace }}

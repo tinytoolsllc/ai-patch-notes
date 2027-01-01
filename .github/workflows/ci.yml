@@ -95,17 +95,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      # pnpm's version comes from devEngines.packageManager in package.json.
+      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          version: 10.28.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          runtime: node@22
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir ${{ github.workspace }}
@@ -148,17 +144,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      # pnpm's version comes from devEngines.packageManager in package.json.
+      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          version: 10.28.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          runtime: node@22
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir ${{ github.workspace }}
@@ -210,17 +202,13 @@ jobs:
             --configuration Release \
             --no-build
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      # pnpm's version comes from devEngines.packageManager in package.json.
+      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          version: 10.28.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          runtime: node@22
+          install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

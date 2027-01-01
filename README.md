@@ -52,7 +52,7 @@ _Forged in Gas Town_
 
 - .NET 10 SDK
 - Node.js 22+
-- pnpm 10+
+- pnpm 12+
 - [direnv](https://direnv.net/) (recommended for secrets management)
 
 ## Configuration
@@ -300,7 +300,7 @@ PatchNotes/
 
 **Workspace:**
 
-- pnpm 10 workspace monorepo (`patchnotes-web`, `patchnotes-email`)
+- pnpm 12 workspace monorepo (`patchnotes-web`, `patchnotes-email`)
 
 ## Development
 
