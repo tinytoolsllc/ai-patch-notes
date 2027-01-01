@@ -51,7 +51,7 @@ _Forged in Gas Town_
 ## Prerequisites
 
 - .NET 10 SDK
-- Node.js 22+
+- Node.js 26+
 - pnpm 12+
 - [direnv](https://direnv.net/) (recommended for secrets management)
 

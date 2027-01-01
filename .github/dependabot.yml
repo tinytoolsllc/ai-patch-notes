@@ -8,8 +8,8 @@ updates:
     schedule:
       interval: "weekly"
     ignore:
-      # @types/node major must track devEngines.runtime.node (>=22).
-      # Pinned to 22.x via the catalog in pnpm-workspace.yaml.
+      # @types/node major must track devEngines.runtime.node (>=26).
+      # Pinned to 26.x via the catalog in pnpm-workspace.yaml.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     groups:

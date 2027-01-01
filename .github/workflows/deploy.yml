@@ -63,11 +63,11 @@ jobs:
       - uses: actions/checkout@v7
 
       # pnpm's version comes from devEngines.packageManager in package.json.
-      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      # Node is explicit: devEngines.runtime is a range (>=26) and would float.
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@v3
         with:
-          runtime: node@22
+          runtime: node@26
           install: false
 
       - name: Install dependencies
@@ -124,11 +124,11 @@ jobs:
       - uses: actions/checkout@v7
 
       # pnpm's version comes from devEngines.packageManager in package.json.
-      # Node is explicit: devEngines.runtime is a range (>=22) and would float.
+      # Node is explicit: devEngines.runtime is a range (>=26) and would float.
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@v3
         with:
-          runtime: node@22
+          runtime: node@26
           install: false
 
       - name: Install dependencies
