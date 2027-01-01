@@ -15,7 +15,7 @@
     "generate:api": "orval"
   },
   "dependencies": {
-    "@stytch/react": "^20.0.5",
+    "@stytch/react": "^20.4.1",
     "@tanstack/react-pacer": "^0.25.0",
     "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
