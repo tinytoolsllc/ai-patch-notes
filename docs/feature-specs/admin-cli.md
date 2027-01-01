@@ -267,19 +267,20 @@ forwarding workaround is worth ruling out first.
 
 ### Turning it on
 
-Done by hand in the Stytch dashboard, once for the test project and once for live:
+The test project is registered (`connected-app-test-370e6c5e-1210-41b6-9aa4-8e60809714f8`). Live still
+needs the same, by hand in the Stytch dashboard:
 
-1. Under Connected Apps, set the **Authorization URL** to `https://www.myreleasenotes.ai/oauth/authorize`.
-2. Create a **First-Party Public** app with the redirect URL `http://127.0.0.1/callback` and a
-   60-minute access token.
-3. Put its client ID in `Stytch:CliClientId` (API) and `CliSettings.cs` (CLI). It is not a secret.
+1. Under Connected Apps, create a **First-Party Public** app with the redirect URL
+   `http://127.0.0.1/callback` and a 60-minute access token.
+2. Put its client ID in `Stytch:CliClientId` (API) and `CliSettings.cs` (CLI). It is not a secret.
 
-**To confirm with a real sign-in:**
+The dashboard's Authorization URL can stay empty: the CLI opens our page directly.
 
-- That Stytch accepts any port on a loopback redirect. Its documentation allows loopback URLs for public
-  clients but doesn't mention ports. If it doesn't, the CLI needs a few fixed ports.
-- That the access token contains `client_id`. Stytch's sample token does, but its field list leaves it
-  out. If it's missing, every CLI token is refused.
+**Confirmed against the test project,** where Stytch's documentation is unclear:
+
+- A loopback redirect registered without a port accepts any port.
+- The access token contains `client_id`, and its issuer is the project domain.
+- Refresh tokens are replaced on use, and stop working after `auth logout`.
 
 Until `Stytch:CliClientId` is set, the API refuses all bearer tokens.
 
