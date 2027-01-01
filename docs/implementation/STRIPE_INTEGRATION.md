@@ -64,7 +64,7 @@ Registered at: `https://api-mypkgupdate-com.azurewebsites.net/webhooks/stripe`
 | `checkout.session.completed`    | Links Stripe customer to user, sets subscription status |
 | `customer.subscription.updated` | Syncs status and expiry changes                         |
 | `customer.subscription.deleted` | Marks as canceled, preserves access until period end    |
-| `invoice.payment_failed`        | Marks user as `past_due`                                |
+| `invoice.payment_failed`        | Syncs status from Stripe                                |
 | `invoice.payment_succeeded`     | Updates expiry on successful renewal                    |
 
 ### Safeguards
@@ -72,7 +72,7 @@ Registered at: `https://api-mypkgupdate-com.azurewebsites.net/webhooks/stripe`
 - **Signature verification**: `EventUtility.ConstructEvent` with `throwOnApiVersionMismatch: true`
 - **Idempotency**: `ProcessedWebhookEvent` table prevents duplicate processing
 - **API version pinning**: `Program.cs` validates `StripeConfiguration.ApiVersion` at startup
-- **Metadata filtering**: Events without `app: "patchnotes"` metadata are acknowledged but ignored
+- **Metadata filtering**: Events tagged for another app are acknowledged but ignored. Untagged events are matched to a user by Stripe customer ID
 
 ### Recommended Events to Add
 

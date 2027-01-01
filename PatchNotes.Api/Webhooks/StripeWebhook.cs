@@ -13,6 +13,7 @@ public static class StripeWebhook
             HttpContext httpContext,
             PatchNotesDbContext db,
             IConfiguration configuration,
+            SubscriptionService subscriptions,
             ILoggerFactory loggerFactory) =>
         {
             var logger = loggerFactory.CreateLogger("PatchNotes.Api.Webhooks.StripeWebhook");
@@ -74,11 +75,11 @@ public static class StripeWebhook
                 switch (stripeEvent.Type)
                 {
                     case "checkout.session.completed":
-                        applied = await HandleCheckoutSessionCompleted(stripeEvent, db, logger);
+                        applied = await HandleCheckoutSessionCompleted(stripeEvent, db, subscriptions, logger);
                         break;
 
                     case "customer.subscription.updated":
-                        applied = await HandleSubscriptionUpdated(stripeEvent, db, logger);
+                        applied = await HandleSubscriptionUpdated(stripeEvent, db, subscriptions, logger);
                         break;
 
                     case "customer.subscription.deleted":
@@ -86,11 +87,11 @@ public static class StripeWebhook
                         break;
 
                     case "invoice.payment_failed":
-                        applied = await HandlePaymentFailed(stripeEvent, db, logger);
+                        applied = await HandlePaymentFailed(stripeEvent, db, subscriptions, logger);
                         break;
 
                     case "invoice.payment_succeeded":
-                        applied = await HandlePaymentSucceeded(stripeEvent, db, logger);
+                        applied = await HandlePaymentSucceeded(stripeEvent, db, subscriptions, logger);
                         break;
 
                     default:
@@ -156,8 +157,9 @@ public static class StripeWebhook
     /// Re-reads the subscription from Stripe. Snapshot payloads are eventually consistent, so the
     /// payload identifies the subscription but never decides its state.
     /// </summary>
-    private static Task<Subscription> FetchCurrentAsync(string subscriptionId) =>
-        new SubscriptionService().GetAsync(subscriptionId);
+    private static Task<Subscription> FetchCurrentAsync(
+        SubscriptionService subscriptions, string subscriptionId) =>
+        subscriptions.GetAsync(subscriptionId);
 
     /// <summary>
     /// The user a subscription event concerns. The customer id is the usual route, but Stripe can
@@ -247,7 +249,7 @@ public static class StripeWebhook
     }
 
     private static async Task<bool> HandleCheckoutSessionCompleted(
-        Event stripeEvent, PatchNotesDbContext db, ILogger logger)
+        Event stripeEvent, PatchNotesDbContext db, SubscriptionService subscriptions, ILogger logger)
     {
         if (stripeEvent.Data.Object is not Stripe.Checkout.Session session) return false;
 
@@ -275,7 +277,7 @@ public static class StripeWebhook
         // Fetch the subscription to get status and period end
         if (!string.IsNullOrEmpty(session.SubscriptionId))
         {
-            ApplySubscription(user, await FetchCurrentAsync(session.SubscriptionId));
+            ApplySubscription(user, await FetchCurrentAsync(subscriptions, session.SubscriptionId));
         }
 
         await db.SaveChangesAsync();
@@ -284,7 +286,7 @@ public static class StripeWebhook
     }
 
     private static async Task<bool> HandleSubscriptionUpdated(
-        Event stripeEvent, PatchNotesDbContext db, ILogger logger)
+        Event stripeEvent, PatchNotesDbContext db, SubscriptionService subscriptions, ILogger logger)
     {
         if (stripeEvent.Data.Object is not Subscription payload) return false;
 
@@ -295,7 +297,7 @@ public static class StripeWebhook
             return false;
         }
 
-        var subscription = await FetchCurrentAsync(payload.Id);
+        var subscription = await FetchCurrentAsync(subscriptions, payload.Id);
         if (!ShouldAdopt(user, subscription, logger)) return false;
 
         // Reached via subscription metadata when checkout has not landed yet, so the customer id
@@ -348,7 +350,7 @@ public static class StripeWebhook
     }
 
     private static async Task<bool> HandlePaymentFailed(
-        Event stripeEvent, PatchNotesDbContext db, ILogger logger)
+        Event stripeEvent, PatchNotesDbContext db, SubscriptionService subscriptions, ILogger logger)
     {
         if (stripeEvent.Data.Object is not Invoice invoice) return false;
 
@@ -361,15 +363,19 @@ public static class StripeWebhook
 
         if (!IsForCurrentSubscription(user, invoice, logger, "payment failure")) return false;
 
-        user.SubscriptionStatus = "past_due";
+        // A failed invoice does not say what state the subscription is in now. Stripe does not
+        // guarantee delivery order, so this can arrive after the cancellation or the successful
+        // retry that followed it, and assuming past_due would overwrite the newer state.
+        ApplySubscription(
+            user, await FetchCurrentAsync(subscriptions, invoice.Parent!.SubscriptionDetails!.SubscriptionId));
 
         await db.SaveChangesAsync();
-        logger.LogWarning("Payment failed for customer {CustomerId}, marked as past_due", invoice.CustomerId);
+        logger.LogWarning("Payment failed for customer {CustomerId}, subscription is {Status}", invoice.CustomerId, user.SubscriptionStatus);
         return true;
     }
 
     private static async Task<bool> HandlePaymentSucceeded(
-        Event stripeEvent, PatchNotesDbContext db, ILogger logger)
+        Event stripeEvent, PatchNotesDbContext db, SubscriptionService subscriptions, ILogger logger)
     {
         if (stripeEvent.Data.Object is not Invoice invoice) return false;
 
@@ -384,7 +390,7 @@ public static class StripeWebhook
 
         // Update subscription expiry on successful renewal payment
         ApplySubscription(
-            user, await FetchCurrentAsync(invoice.Parent!.SubscriptionDetails!.SubscriptionId));
+            user, await FetchCurrentAsync(subscriptions, invoice.Parent!.SubscriptionDetails!.SubscriptionId));
 
         await db.SaveChangesAsync();
         logger.LogInformation("Payment succeeded for customer {CustomerId}, updated expiry to {ExpiresAt}", invoice.CustomerId, user.SubscriptionExpiresAt);

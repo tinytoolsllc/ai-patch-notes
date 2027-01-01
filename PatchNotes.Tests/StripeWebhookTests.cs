@@ -5,6 +5,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using PatchNotes.Api.Webhooks;
 using PatchNotes.Data;
@@ -23,6 +24,7 @@ public class StripeWebhookTests : IAsyncLifetime
 
     private PatchNotesApiFixture _fixture = null!;
     private HttpClient _client = null!;
+    private readonly StubSubscriptionService _stripe = new();
 
     public async Task InitializeAsync()
     {
@@ -30,6 +32,11 @@ public class StripeWebhookTests : IAsyncLifetime
         _fixture.ConfigureSettings(builder =>
         {
             builder.UseSetting("Stripe:WebhookSecret", TestWebhookSecret);
+        });
+        _fixture.ConfigureServices(services =>
+        {
+            services.RemoveAll<SubscriptionService>();
+            services.AddSingleton<SubscriptionService>(_stripe);
         });
         await _fixture.InitializeAsync();
         _client = _fixture.CreateClient();
@@ -144,6 +151,50 @@ public class StripeWebhookTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await GetUserAsync())!.SubscriptionStatus.Should().Be("active");
+    }
+
+    #endregion
+
+    #region Current state wins over the event
+
+    [Theory]
+    [InlineData("canceled")]
+    [InlineData("active")]
+    public async Task HandleWebhook_GivenLatePaymentFailure_KeepsTheNewerStatus(string currentStatus)
+    {
+        // Delivered after the cancellation, or after the retry that succeeded.
+        await SeedUserAsync(status: currentStatus, subscriptionId: CurrentSubscriptionId);
+        _stripe.Status = currentStatus;
+
+        var response = await PostEventAsync("invoice.payment_failed", InvoiceJson());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetUserAsync())!.SubscriptionStatus.Should().Be(currentStatus);
+    }
+
+    [Fact]
+    public async Task HandleWebhook_GivenRenewalPayment_ExtendsTheExpiry()
+    {
+        await SeedUserAsync(
+            status: "active", subscriptionId: CurrentSubscriptionId, expiresAt: PeriodEnd.AddYears(-1));
+        _stripe.Status = "active";
+
+        var response = await PostEventAsync("invoice.payment_succeeded", InvoiceJson());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetUserAsync())!.SubscriptionExpiresAt.Should().Be(PeriodEnd);
+    }
+
+    [Fact]
+    public async Task HandleWebhook_GivenStripeUnreachable_AsksForRedelivery()
+    {
+        await SeedUserAsync(status: "active", subscriptionId: CurrentSubscriptionId);
+        _stripe.Unreachable = true;
+
+        var response = await PostEventAsync("invoice.payment_failed", InvoiceJson());
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await CountRecordedAsync()).Should().Be(0);
     }
 
     #endregion
@@ -331,6 +382,33 @@ public class StripeWebhookTests : IAsyncLifetime
     #endregion
 
     #region Helpers
+
+    /// <summary>Stands in for Stripe's view of the subscription; past_due unless a test says otherwise.</summary>
+    private sealed class StubSubscriptionService : SubscriptionService
+    {
+        public string Status { get; set; } = "past_due";
+        public bool Unreachable { get; set; }
+
+        public override Task<Subscription> GetAsync(
+            string id,
+            SubscriptionGetOptions? options = null,
+            RequestOptions? requestOptions = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (Unreachable) throw new StripeException("Stripe is unreachable");
+
+            return Task.FromResult(new Subscription
+            {
+                Id = id,
+                CustomerId = KnownCustomerId,
+                Status = Status,
+                Items = new StripeList<SubscriptionItem>
+                {
+                    Data = [new SubscriptionItem { CurrentPeriodEnd = PeriodEnd.UtcDateTime }],
+                },
+            });
+        }
+    }
 
     private static User NewUser(string? subscriptionId = null, string? status = null) => new()
     {
