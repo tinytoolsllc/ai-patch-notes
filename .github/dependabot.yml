@@ -30,9 +30,12 @@ updates:
       - dependency-name: "Microsoft.ApplicationInsights.WorkerService"
         versions: [">=3.0.0"]
     groups:
+      # Majors get their own PRs. Stripe.net is guarded in Program.cs, so a
+      # major bump in this group fails every API test and blocks the rest.
       dotnet:
         patterns:
           - "*"
+        update-types: ["minor", "patch"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
