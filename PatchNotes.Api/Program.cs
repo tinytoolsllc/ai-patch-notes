@@ -43,6 +43,7 @@ if (string.IsNullOrEmpty(stripeSecretKey))
         "Please configure this value in appsettings.json or environment variables.");
 }
 StripeConfiguration.ApiKey = stripeSecretKey;
+builder.Services.AddSingleton(_ => new SubscriptionService());
 
 builder.Services.Configure<DefaultWatchlistOptions>(builder.Configuration.GetSection(DefaultWatchlistOptions.SectionName));
 
