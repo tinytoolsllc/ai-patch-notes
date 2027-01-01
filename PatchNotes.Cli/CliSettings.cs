@@ -7,8 +7,7 @@ internal sealed record CliSettings(Uri ApiUrl, Uri AuthorizeUrl, Uri StytchUrl, 
         ReadUrl("PATCHNOTES_API_URL", "https://api.myreleasenotes.ai"),
         ReadUrl("PATCHNOTES_AUTHORIZE_URL", "https://www.myreleasenotes.ai/oauth/authorize"),
         ReadUrl("PATCHNOTES_STYTCH_URL", "https://blend-ozraraptor-1072.customers.stytch.com"),
-        // Set the default once the CLI is registered as a public app in the Stytch dashboard.
-        Environment.GetEnvironmentVariable("PATCHNOTES_CLIENT_ID") ?? "",
+        Environment.GetEnvironmentVariable("PATCHNOTES_CLIENT_ID") ?? "connected-app-live-7fa3b439-96e0-48d3-92de-c7c102be1327",
         Environment.GetEnvironmentVariable("PATCHNOTES_CONFIG_DIR") ?? DefaultConfigDirectory());
 
     private static Uri ReadUrl(string variable, string fallback)
