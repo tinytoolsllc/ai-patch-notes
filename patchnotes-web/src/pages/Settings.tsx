@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useStytchUser } from "@stytch/react";
 import { AppHeader, Container, Button, Input } from "../components/ui";
 import { Checkbox } from "../components/ui/Checkbox";
+import { ChangeEmail } from "../components/auth/ChangeEmail";
 import {
   useGetCurrentUser,
   useUpdateCurrentUser,
@@ -240,6 +241,8 @@ export function Settings() {
             ) : (
               <>
                 <div className="space-y-6">
+                  <ChangeEmail currentEmail={userData?.email} />
+
                   <Input
                     label="Display Name"
                     type="text"

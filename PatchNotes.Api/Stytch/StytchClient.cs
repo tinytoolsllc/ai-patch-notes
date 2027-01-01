@@ -39,6 +39,7 @@ public class StytchClient : IStytchClient
                 UserId = response.Session.UserId,
                 SessionId = response.Session.SessionId,
                 Email = response.User.Emails?.FirstOrDefault()?.Email,
+                VerifiedEmail = FindVerifiedEmail(response.Session),
                 Roles = response.User.Roles?.ToList() ?? []
             };
         }
@@ -68,6 +69,7 @@ public class StytchClient : IStytchClient
             {
                 UserId = response.UserId,
                 Email = response.Emails?.FirstOrDefault()?.Email,
+                Emails = response.Emails?.Select(e => new StytchEmail(e.EmailId, e.Email)).ToList() ?? [],
                 Name = name,
                 Status = response.Status,
                 Roles = response.Roles?.ToList() ?? []
@@ -79,4 +81,13 @@ public class StytchClient : IStytchClient
             return null;
         }
     }
+
+    public Task DeleteEmailAsync(string emailId, CancellationToken cancellationToken = default) =>
+        _client.Users.DeleteEmail(new UsersDeleteEmailRequest(emailId));
+
+    private static VerifiedEmail? FindVerifiedEmail(Session session) => session.AuthenticationFactors?
+        .Where(f => f.EmailFactor != null && f.LastAuthenticatedAt != null)
+        .OrderByDescending(f => f.LastAuthenticatedAt)
+        .Select(f => new VerifiedEmail(f.EmailFactor.EmailId, f.LastAuthenticatedAt!.Value))
+        .FirstOrDefault();
 }

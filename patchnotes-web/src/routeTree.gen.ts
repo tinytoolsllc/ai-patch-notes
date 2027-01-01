@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticateRouteImport } from './routes/authenticate'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -50,6 +51,11 @@ const AuthenticateRoute = AuthenticateRouteImport.update({
   path: '/authenticate',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/authenticate.lazy').then((d) => d.Route))
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/confirm-email.lazy').then((d) => d.Route))
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/authenticate': typeof AuthenticateRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/authenticate': typeof AuthenticateRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/authenticate': typeof AuthenticateRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/authenticate'
+    | '/confirm-email'
     | '/login'
     | '/onboarding'
     | '/pricing'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/authenticate'
+    | '/confirm-email'
     | '/login'
     | '/onboarding'
     | '/pricing'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/authenticate'
+    | '/confirm-email'
     | '/login'
     | '/onboarding'
     | '/pricing'
@@ -276,6 +288,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   AuthenticateRoute: typeof AuthenticateRoute
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
@@ -320,6 +333,13 @@ declare module '@tanstack/react-router' {
       path: '/authenticate'
       fullPath: '/authenticate'
       preLoaderRoute: typeof AuthenticateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   AuthenticateRoute: AuthenticateRoute,
+  ConfirmEmailRoute: ConfirmEmailRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
