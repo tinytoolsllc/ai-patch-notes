@@ -6,7 +6,7 @@
  */
 
 export type GetAdminWebhookEventsParams = {
-since?: string;
-limit?: number;
-offset?: number;
+  since?: string;
+  limit?: number;
+  offset?: number;
 };

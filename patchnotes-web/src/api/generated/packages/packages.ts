@@ -43,6 +43,26 @@ import { customFetch } from '../../custom-fetch';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -102,9 +122,10 @@ export const getPackages = async (params?: GetPackagesParams, options?: Paramete
 
 
 export const getGetPackagesQueryKey = (params?: GetPackagesParams,) => {
-    return [
+    const queryKey = [
     `/api/packages`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackages>>, unknown>;
     }
 
 
@@ -123,7 +144,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> }
 }
 
 export type GetPackagesQueryResult = NonNullable<Awaited<ReturnType<typeof getPackages>>>
@@ -139,7 +160,7 @@ export function useGetPackages<TData = Awaited<ReturnType<typeof getPackages>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> }
 export function useGetPackages<TData = Awaited<ReturnType<typeof getPackages>>, TError = unknown>(
  params?: GetPackagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackages>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -149,20 +170,19 @@ export function useGetPackages<TData = Awaited<ReturnType<typeof getPackages>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> }
 export function useGetPackages<TData = Awaited<ReturnType<typeof getPackages>>, TError = unknown>(
  params?: GetPackagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> }
 export function useGetPackages<TData = Awaited<ReturnType<typeof getPackages>>, TError = unknown>(
  params?: GetPackagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> } {
 
   const queryOptions = getGetPackagesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackages>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -206,17 +226,11 @@ export const getCreatePackageUrl = () => {
 
 export const createPackage = async (createPackageRequest: CreatePackageRequest, options?: Parameters<typeof customFetch>[1]): Promise<createPackageResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<createPackageResponse>(getCreatePackageUrl(),
+  return customFetch<createPackageResponse>(getCreatePackageUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createPackageRequest)
   }
 );}
@@ -225,11 +239,13 @@ return customFetch<createPackageResponse>(getCreatePackageUrl(),
 
 
 
+export const getCreatePackageMutationKey = () => ['createPackage'] as const;
+
 export const getCreatePackageMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPackage>>, TError,CreatePackageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createPackage>>, TError,CreatePackageMutationVariables, TContext> => {
 
-const mutationKey = ['createPackage'];
+const mutationKey = getCreatePackageMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -310,9 +326,10 @@ export const getPackage = async (id: string, options?: Parameters<typeof customF
 
 
 export const getGetPackageQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/packages/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackage>>, void>;
     }
 
 
@@ -331,7 +348,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> }
 }
 
 export type GetPackageQueryResult = NonNullable<Awaited<ReturnType<typeof getPackage>>>
@@ -347,7 +364,7 @@ export function useGetPackage<TData = Awaited<ReturnType<typeof getPackage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> }
 export function useGetPackage<TData = Awaited<ReturnType<typeof getPackage>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -357,20 +374,19 @@ export function useGetPackage<TData = Awaited<ReturnType<typeof getPackage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> }
 export function useGetPackage<TData = Awaited<ReturnType<typeof getPackage>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> }
 export function useGetPackage<TData = Awaited<ReturnType<typeof getPackage>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> } {
 
   const queryOptions = getGetPackageQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -410,17 +426,11 @@ export const getUpdatePackageUrl = (id: string,) => {
 export const updatePackage = async (id: string,
     updatePackageRequest: UpdatePackageRequest, options?: Parameters<typeof customFetch>[1]): Promise<updatePackageResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Array.isArray(h)) return Object.fromEntries(h);
-    return h;
-  };
-return customFetch<updatePackageResponse>(getUpdatePackageUrl(id),
+  return customFetch<updatePackageResponse>(getUpdatePackageUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updatePackageRequest)
   }
 );}
@@ -429,11 +439,13 @@ return customFetch<updatePackageResponse>(getUpdatePackageUrl(id),
 
 
 
+export const getUpdatePackageMutationKey = () => ['updatePackage'] as const;
+
 export const getUpdatePackageMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePackage>>, TError,UpdatePackageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updatePackage>>, TError,UpdatePackageMutationVariables, TContext> => {
 
-const mutationKey = ['updatePackage'];
+const mutationKey = getUpdatePackageMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -513,11 +525,13 @@ export const deletePackage = async (id: string, options?: Parameters<typeof cust
 
 
 
+export const getDeletePackageMutationKey = () => ['deletePackage'] as const;
+
 export const getDeletePackageMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePackage>>, TError,DeletePackageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deletePackage>>, TError,DeletePackageMutationVariables, TContext> => {
 
-const mutationKey = ['deletePackage'];
+const mutationKey = getDeletePackageMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -608,9 +622,10 @@ export const getPackageReleases = async (id: string,
 
 export const getGetPackageReleasesQueryKey = (id: string,
     params?: GetPackageReleasesParams,) => {
-    return [
+    const queryKey = [
     `/api/packages/${id}/releases`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackageReleases>>, void>;
     }
 
 
@@ -630,7 +645,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackageReleases>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackageReleases>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> }
 }
 
 export type GetPackageReleasesQueryResult = NonNullable<Awaited<ReturnType<typeof getPackageReleases>>>
@@ -647,7 +662,7 @@ export function useGetPackageReleases<TData = Awaited<ReturnType<typeof getPacka
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> }
 export function useGetPackageReleases<TData = Awaited<ReturnType<typeof getPackageReleases>>, TError = void>(
  id: string,
     params?: GetPackageReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageReleases>>, TError, TData>> & Pick<
@@ -658,22 +673,21 @@ export function useGetPackageReleases<TData = Awaited<ReturnType<typeof getPacka
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> }
 export function useGetPackageReleases<TData = Awaited<ReturnType<typeof getPackageReleases>>, TError = void>(
  id: string,
     params?: GetPackageReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageReleases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> }
 export function useGetPackageReleases<TData = Awaited<ReturnType<typeof getPackageReleases>>, TError = void>(
  id: string,
     params?: GetPackageReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageReleases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> } {
 
   const queryOptions = getGetPackageReleasesQueryOptions(id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageReleases>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -729,9 +743,10 @@ export const getPackagesByOwner = async (owner: string,
 
 export const getGetPackagesByOwnerQueryKey = (owner: string,
     params?: GetPackagesByOwnerParams,) => {
-    return [
+    const queryKey = [
     `/api/packages/${owner}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, unknown>;
     }
 
 
@@ -751,7 +766,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: owner !== null && owner !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackagesByOwner>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: owner !== null && owner !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackagesByOwner>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> }
 }
 
 export type GetPackagesByOwnerQueryResult = NonNullable<Awaited<ReturnType<typeof getPackagesByOwner>>>
@@ -768,7 +783,7 @@ export function useGetPackagesByOwner<TData = Awaited<ReturnType<typeof getPacka
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> }
 export function useGetPackagesByOwner<TData = Awaited<ReturnType<typeof getPackagesByOwner>>, TError = unknown>(
  owner: string,
     params?: GetPackagesByOwnerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesByOwner>>, TError, TData>> & Pick<
@@ -779,22 +794,21 @@ export function useGetPackagesByOwner<TData = Awaited<ReturnType<typeof getPacka
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> }
 export function useGetPackagesByOwner<TData = Awaited<ReturnType<typeof getPackagesByOwner>>, TError = unknown>(
  owner: string,
     params?: GetPackagesByOwnerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesByOwner>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> }
 export function useGetPackagesByOwner<TData = Awaited<ReturnType<typeof getPackagesByOwner>>, TError = unknown>(
  owner: string,
     params?: GetPackagesByOwnerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesByOwner>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> } {
 
   const queryOptions = getGetPackagesByOwnerQueryOptions(owner,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesByOwner>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -850,9 +864,10 @@ export const getPackageByOwnerRepo = async (owner: string,
 
 export const getGetPackageByOwnerRepoQueryKey = (owner: string,
     repo: string,) => {
-    return [
+    const queryKey = [
     `/api/packages/${owner}/${repo}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, void>;
     }
 
 
@@ -872,7 +887,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: owner !== null && owner !== undefined && repo !== null && repo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: owner !== null && owner !== undefined && repo !== null && repo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> }
 }
 
 export type GetPackageByOwnerRepoQueryResult = NonNullable<Awaited<ReturnType<typeof getPackageByOwnerRepo>>>
@@ -889,7 +904,7 @@ export function useGetPackageByOwnerRepo<TData = Awaited<ReturnType<typeof getPa
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> }
 export function useGetPackageByOwnerRepo<TData = Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError = void>(
  owner: string,
     repo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError, TData>> & Pick<
@@ -900,22 +915,21 @@ export function useGetPackageByOwnerRepo<TData = Awaited<ReturnType<typeof getPa
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> }
 export function useGetPackageByOwnerRepo<TData = Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError = void>(
  owner: string,
     repo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> }
 export function useGetPackageByOwnerRepo<TData = Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError = void>(
  owner: string,
     repo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> } {
 
   const queryOptions = getGetPackageByOwnerRepoQueryOptions(owner,repo,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackageByOwnerRepo>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

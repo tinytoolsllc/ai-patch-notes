@@ -6,5 +6,5 @@
  */
 
 export type GetFeedParams = {
-excludePrerelease?: boolean;
+  excludePrerelease?: boolean;
 };

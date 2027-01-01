@@ -6,6 +6,6 @@
  */
 
 export type DrainSummaryQueueParams = {
-scope?: string;
-packageId?: string;
+  scope?: string;
+  packageId?: string;
 };

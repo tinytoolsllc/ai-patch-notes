@@ -6,6 +6,6 @@
  */
 
 export type GetPackagesByOwnerParams = {
-limit?: number;
-offset?: number;
+  limit?: number;
+  offset?: number;
 };

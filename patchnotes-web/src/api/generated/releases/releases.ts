@@ -90,9 +90,10 @@ export const getRelease = async (id: string, options?: Parameters<typeof customF
 
 
 export const getGetReleaseQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/releases/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRelease>>, void>;
     }
 
 
@@ -111,7 +112,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRelease>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRelease>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> }
 }
 
 export type GetReleaseQueryResult = NonNullable<Awaited<ReturnType<typeof getRelease>>>
@@ -127,7 +128,7 @@ export function useGetRelease<TData = Awaited<ReturnType<typeof getRelease>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> }
 export function useGetRelease<TData = Awaited<ReturnType<typeof getRelease>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRelease>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -137,20 +138,19 @@ export function useGetRelease<TData = Awaited<ReturnType<typeof getRelease>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> }
 export function useGetRelease<TData = Awaited<ReturnType<typeof getRelease>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRelease>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> }
 export function useGetRelease<TData = Awaited<ReturnType<typeof getRelease>>, TError = void>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRelease>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> } {
 
   const queryOptions = getGetReleaseQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRelease>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -203,9 +203,10 @@ export const getReleases = async (params?: GetReleasesParams, options?: Paramete
 
 
 export const getGetReleasesQueryKey = (params?: GetReleasesParams,) => {
-    return [
+    const queryKey = [
     `/api/releases`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getReleases>>, unknown>;
     }
 
 
@@ -224,7 +225,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReleases>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReleases>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> }
 }
 
 export type GetReleasesQueryResult = NonNullable<Awaited<ReturnType<typeof getReleases>>>
@@ -240,7 +241,7 @@ export function useGetReleases<TData = Awaited<ReturnType<typeof getReleases>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> }
 export function useGetReleases<TData = Awaited<ReturnType<typeof getReleases>>, TError = unknown>(
  params?: GetReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReleases>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -250,20 +251,19 @@ export function useGetReleases<TData = Awaited<ReturnType<typeof getReleases>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> }
 export function useGetReleases<TData = Awaited<ReturnType<typeof getReleases>>, TError = unknown>(
  params?: GetReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReleases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> }
 export function useGetReleases<TData = Awaited<ReturnType<typeof getReleases>>, TError = unknown>(
  params?: GetReleasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReleases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> } {
 
   const queryOptions = getGetReleasesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReleases>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

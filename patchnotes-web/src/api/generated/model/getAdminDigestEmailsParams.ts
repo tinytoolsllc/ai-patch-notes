@@ -6,9 +6,9 @@
  */
 
 export type GetAdminDigestEmailsParams = {
-userId?: string;
-status?: string;
-since?: string;
-limit?: number;
-offset?: number;
+  userId?: string;
+  status?: string;
+  since?: string;
+  limit?: number;
+  offset?: number;
 };

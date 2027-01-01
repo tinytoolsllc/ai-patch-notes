@@ -85,9 +85,10 @@ export const getPackagesHealth = async ( options?: Parameters<typeof customFetch
 
 
 export const getGetPackagesHealthQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/packages/health`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPackagesHealth>>, unknown>;
     }
 
 
@@ -106,7 +107,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackagesHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPackagesHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> }
 }
 
 export type GetPackagesHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getPackagesHealth>>>
@@ -122,7 +123,7 @@ export function useGetPackagesHealth<TData = Awaited<ReturnType<typeof getPackag
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> }
 export function useGetPackagesHealth<TData = Awaited<ReturnType<typeof getPackagesHealth>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesHealth>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -132,20 +133,19 @@ export function useGetPackagesHealth<TData = Awaited<ReturnType<typeof getPackag
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> }
 export function useGetPackagesHealth<TData = Awaited<ReturnType<typeof getPackagesHealth>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> }
 export function useGetPackagesHealth<TData = Awaited<ReturnType<typeof getPackagesHealth>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPackagesHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> } {
 
   const queryOptions = getGetPackagesHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPackagesHealth>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -197,11 +197,13 @@ export const resetPackageSync = async (id: string, options?: Parameters<typeof c
 
 
 
+export const getResetPackageSyncMutationKey = () => ['resetPackageSync'] as const;
+
 export const getResetPackageSyncMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPackageSync>>, TError,ResetPackageSyncMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resetPackageSync>>, TError,ResetPackageSyncMutationVariables, TContext> => {
 
-const mutationKey = ['resetPackageSync'];
+const mutationKey = getResetPackageSyncMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -281,11 +283,13 @@ export const disablePackageSync = async (id: string, options?: Parameters<typeof
 
 
 
+export const getDisablePackageSyncMutationKey = () => ['disablePackageSync'] as const;
+
 export const getDisablePackageSyncMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disablePackageSync>>, TError,DisablePackageSyncMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof disablePackageSync>>, TError,DisablePackageSyncMutationVariables, TContext> => {
 
-const mutationKey = ['disablePackageSync'];
+const mutationKey = getDisablePackageSyncMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -370,11 +374,13 @@ export const triggerPackageSync = async (id: string, options?: Parameters<typeof
 
 
 
+export const getTriggerPackageSyncMutationKey = () => ['triggerPackageSync'] as const;
+
 export const getTriggerPackageSyncMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerPackageSync>>, TError,TriggerPackageSyncMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof triggerPackageSync>>, TError,TriggerPackageSyncMutationVariables, TContext> => {
 
-const mutationKey = ['triggerPackageSync'];
+const mutationKey = getTriggerPackageSyncMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -454,11 +460,13 @@ export const resetPackageSummaries = async (id: string, options?: Parameters<typ
 
 
 
+export const getResetPackageSummariesMutationKey = () => ['resetPackageSummaries'] as const;
+
 export const getResetPackageSummariesMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPackageSummaries>>, TError,ResetPackageSummariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resetPackageSummaries>>, TError,ResetPackageSummariesMutationVariables, TContext> => {
 
-const mutationKey = ['resetPackageSummaries'];
+const mutationKey = getResetPackageSummariesMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -538,11 +546,13 @@ export const resetPackageReleases = async (id: string, options?: Parameters<type
 
 
 
+export const getResetPackageReleasesMutationKey = () => ['resetPackageReleases'] as const;
+
 export const getResetPackageReleasesMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPackageReleases>>, TError,ResetPackageReleasesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resetPackageReleases>>, TError,ResetPackageReleasesMutationVariables, TContext> => {
 
-const mutationKey = ['resetPackageReleases'];
+const mutationKey = getResetPackageReleasesMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options

@@ -6,5 +6,5 @@
  */
 
 export type SearchGitHubRepositoriesUserParams = {
-q?: string;
+  q?: string;
 };

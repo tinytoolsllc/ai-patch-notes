@@ -6,7 +6,7 @@
  */
 
 export type GetSummaryQueueParams = {
-outOfWindowOnly?: boolean;
-limit?: number;
-offset?: number;
+  outOfWindowOnly?: boolean;
+  limit?: number;
+  offset?: number;
 };

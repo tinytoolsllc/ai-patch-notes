@@ -89,9 +89,10 @@ export const getAdminDigestEmails = async (params?: GetAdminDigestEmailsParams, 
 
 
 export const getGetAdminDigestEmailsQueryKey = (params?: GetAdminDigestEmailsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/digest-emails`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, unknown>;
     }
 
 
@@ -110,7 +111,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDigestEmails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDigestEmails>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> }
 }
 
 export type GetAdminDigestEmailsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDigestEmails>>>
@@ -126,7 +127,7 @@ export function useGetAdminDigestEmails<TData = Awaited<ReturnType<typeof getAdm
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> }
 export function useGetAdminDigestEmails<TData = Awaited<ReturnType<typeof getAdminDigestEmails>>, TError = unknown>(
  params?: GetAdminDigestEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDigestEmails>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -136,20 +137,19 @@ export function useGetAdminDigestEmails<TData = Awaited<ReturnType<typeof getAdm
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> }
 export function useGetAdminDigestEmails<TData = Awaited<ReturnType<typeof getAdminDigestEmails>>, TError = unknown>(
  params?: GetAdminDigestEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDigestEmails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> }
 export function useGetAdminDigestEmails<TData = Awaited<ReturnType<typeof getAdminDigestEmails>>, TError = unknown>(
  params?: GetAdminDigestEmailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDigestEmails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> } {
 
   const queryOptions = getGetAdminDigestEmailsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDigestEmails>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

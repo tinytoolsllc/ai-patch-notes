@@ -6,5 +6,5 @@
  */
 
 export type RegenerateAllSummariesParams = {
-confirm?: boolean;
+  confirm?: boolean;
 };

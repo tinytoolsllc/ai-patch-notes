@@ -89,9 +89,10 @@ export const getAdminWebhookEvents = async (params?: GetAdminWebhookEventsParams
 
 
 export const getGetAdminWebhookEventsQueryKey = (params?: GetAdminWebhookEventsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/webhook-events`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, unknown>;
     }
 
 
@@ -110,7 +111,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> }
 }
 
 export type GetAdminWebhookEventsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminWebhookEvents>>>
@@ -126,7 +127,7 @@ export function useGetAdminWebhookEvents<TData = Awaited<ReturnType<typeof getAd
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> }
 export function useGetAdminWebhookEvents<TData = Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError = unknown>(
  params?: GetAdminWebhookEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -136,20 +137,19 @@ export function useGetAdminWebhookEvents<TData = Awaited<ReturnType<typeof getAd
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> }
 export function useGetAdminWebhookEvents<TData = Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError = unknown>(
  params?: GetAdminWebhookEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> }
 export function useGetAdminWebhookEvents<TData = Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError = unknown>(
  params?: GetAdminWebhookEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> } {
 
   const queryOptions = getGetAdminWebhookEventsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminWebhookEvents>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
