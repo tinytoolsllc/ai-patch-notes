@@ -26,6 +26,7 @@
     <ProjectReference Include="..\PatchNotes.Data\PatchNotes.Data.csproj" />
     <ProjectReference Include="..\PatchNotes.Api\PatchNotes.Api.csproj" />
     <ProjectReference Include="..\PatchNotes.Sync.Core\PatchNotes.Sync.Core.csproj" />
+    <ProjectReference Include="..\PatchNotes.Cli\PatchNotes.Cli.csproj" />
   </ItemGroup>
 
 </Project>

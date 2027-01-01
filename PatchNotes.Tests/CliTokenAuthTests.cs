@@ -194,12 +194,12 @@ public class CliTokenAuthTests : IAsyncLifetime
         });
     }
 
-    private sealed class SigningKey(string id)
+    internal sealed class SigningKey(string id)
     {
         public RsaSecurityKey Security { get; } = new(RSA.Create(2048)) { KeyId = id };
     }
 
-    private sealed class StubValidator(
+    internal sealed class StubValidator(
         IConfiguration configuration, IHttpClientFactory httpClientFactory, ILogger<CliTokenValidator> logger)
         : CliTokenValidator(configuration, httpClientFactory, logger)
     {
